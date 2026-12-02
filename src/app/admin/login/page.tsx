@@ -5,7 +5,7 @@ import { signIn, isAuthed } from "@/lib/auth";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; expired?: string }>;
 }) {
   if (await isAuthed()) redirect("/admin");
   const sp = await searchParams;
@@ -24,9 +24,9 @@ export default async function LoginPage({
       <div className="relative w-full max-w-[380px]">
         <div className="mb-6 flex items-center gap-2.5">
           <span className="grid h-8 w-8 place-items-center rounded-lg border border-brand/30 bg-brand/10">
-            <span className="mono text-[13px] font-bold text-brand">0x</span>
+            <span className="mono text-[13px] font-bold text-brand">PW</span>
           </span>
-          <span className="mono text-[13px] font-semibold tracking-[0.18em]">0xLAB</span>
+          <span className="mono text-[13px] font-semibold tracking-[0.18em]">PACKETWRIGHT</span>
           <span className="tag ml-auto">ADMIN</span>
         </div>
 
@@ -49,6 +49,12 @@ export default async function LoginPage({
                 className="mt-1.5 w-full rounded-lg border border-line-2 bg-[#080e19] px-3 py-2.5 text-[13px] text-fg outline-none transition-colors placeholder:text-[#42536b] focus:border-brand/60"
               />
             </label>
+
+            {sp?.expired && !sp?.error && (
+              <p className="rounded-lg border border-[#4d3a1c] bg-[#2b2110] px-3 py-2 text-[12px] text-[#ffb84d]">
+                登录状态已过期（12 小时），请重新输入口令。
+              </p>
+            )}
 
             {sp?.error && (
               <p className="rounded-lg border border-[#5c2a33] bg-[#3a1d24] px-3 py-2 text-[12px] text-[#ff8a9b]">

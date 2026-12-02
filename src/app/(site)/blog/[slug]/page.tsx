@@ -103,10 +103,10 @@ export default async function PostPage({
         <div className="mx-auto max-w-[780px] pt-10">
           <div className="card flex flex-wrap items-center gap-4 p-5">
             <div className="grid h-11 w-11 place-items-center rounded-xl border border-brand/30 bg-brand/10">
-              <span className="mono text-[13px] font-bold text-brand">0x</span>
+              <span className="mono text-[13px] font-bold text-brand">PW</span>
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[13.5px] font-medium text-fg">0xLAB · 独立安全研发</div>
+              <div className="text-[13.5px] font-medium text-fg">Packetwright · 独立安全研发</div>
               <p className="mt-0.5 text-[12px] text-faint">
                 做 NDR / API 安全 / IPS，关注数据面性能与检测工程化。
               </p>

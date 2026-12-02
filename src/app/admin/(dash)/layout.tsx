@@ -11,10 +11,10 @@ export default async function DashLayout({ children }: { children: React.ReactNo
       <aside className="hidden w-[220px] shrink-0 flex-col border-r border-line bg-[#070c16] px-4 py-6 lg:flex">
         <Link href="/admin" className="flex items-center gap-2.5 px-1">
           <span className="grid h-8 w-8 place-items-center rounded-lg border border-brand/30 bg-brand/10">
-            <span className="mono text-[13px] font-bold text-brand">0x</span>
+            <span className="mono text-[13px] font-bold text-brand">PW</span>
           </span>
           <span className="flex flex-col leading-none">
-            <span className="mono text-[12px] font-semibold tracking-[0.16em] text-fg">0xLAB</span>
+            <span className="mono text-[12px] font-semibold tracking-[0.16em] text-fg">PACKETWRIGHT</span>
             <span className="mt-1 text-[9.5px] tracking-[0.12em] text-faint">CONSOLE</span>
           </span>
         </Link>
@@ -72,7 +72,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
         <header className="flex items-center justify-between gap-4 border-b border-line px-6 py-4 lg:px-8">
           <div className="lg:hidden">
             <Link href="/admin" className="mono text-[12px] tracking-[0.16em] text-fg">
-              0xLAB CONSOLE
+              PACKETWRIGHT CONSOLE
             </Link>
           </div>
           <div className="hidden lg:block">

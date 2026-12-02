@@ -39,6 +39,11 @@ function refreshAll() {
   revalidatePath("/", "layout");
 }
 
+/** Prisma 唯一约束冲突（slug 重复） */
+function isDup(e: unknown) {
+  return typeof e === "object" && e !== null && (e as { code?: string }).code === "P2002";
+}
+
 /* ------------------------------- 产品 ------------------------------- */
 
 export async function saveProduct(formData: FormData) {
@@ -69,11 +74,18 @@ export async function saveProduct(formData: FormData) {
   }
 
   let productId = id;
-  if (id) {
-    await prisma.product.update({ where: { id }, data });
-  } else {
-    const created = await prisma.product.create({ data });
-    productId = created.id;
+  try {
+    if (id) {
+      await prisma.product.update({ where: { id }, data });
+    } else {
+      const created = await prisma.product.create({ data });
+      productId = created.id;
+    }
+  } catch (e) {
+    if (isDup(e)) {
+      redirect(id ? `/admin/products/${id}?err=dup` : "/admin/products/new?err=dup");
+    }
+    throw e;
   }
 
   refreshAll();
@@ -106,9 +118,19 @@ export async function saveDoc(formData: FormData) {
   }
 
   if (id) {
-    await prisma.doc.update({ where: { id }, data: payload });
+    try {
+      await prisma.doc.update({ where: { id }, data: payload });
+    } catch (e) {
+      if (isDup(e)) redirect(`/admin/products/${productId}?err=docDup#docs`);
+      throw e;
+    }
   } else {
-    await prisma.doc.create({ data: { ...payload, productId } });
+    try {
+      await prisma.doc.create({ data: { ...payload, productId } });
+    } catch (e) {
+      if (isDup(e)) redirect(`/admin/products/${productId}?err=docDup#docs`);
+      throw e;
+    }
   }
   refreshAll();
   redirect(`/admin/products/${productId}?saved=1#docs`);
@@ -176,11 +198,18 @@ export async function savePost(formData: FormData) {
   }
 
   let postId = id;
-  if (id) {
-    await prisma.post.update({ where: { id }, data });
-  } else {
-    const created = await prisma.post.create({ data });
-    postId = created.id;
+  try {
+    if (id) {
+      await prisma.post.update({ where: { id }, data });
+    } else {
+      const created = await prisma.post.create({ data });
+      postId = created.id;
+    }
+  } catch (e) {
+    if (isDup(e)) {
+      redirect(id ? `/admin/posts/${id}?err=dup` : "/admin/posts/new?err=dup");
+    }
+    throw e;
   }
   refreshAll();
   redirect(`/admin/posts/${postId}?saved=1`);

@@ -37,11 +37,11 @@ export default function SiteHeader() {
       <div className="shell flex h-16 items-center justify-between">
         <Link href="/" className="group flex items-center gap-2.5">
           <span className="relative grid h-8 w-8 place-items-center rounded-lg border border-brand/30 bg-brand/10">
-            <span className="mono text-[13px] font-bold text-brand">0x</span>
+            <span className="mono text-[13px] font-bold text-brand">PW</span>
           </span>
           <span className="flex flex-col leading-none">
             <span className="mono text-[13px] font-semibold tracking-[0.18em] text-fg">
-              0xLAB
+              PACKETWRIGHT
             </span>
             <span className="mt-1 text-[10px] tracking-[0.14em] text-faint">
               SECURITY ENGINEERING

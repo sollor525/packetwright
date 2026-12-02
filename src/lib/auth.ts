@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 const COOKIE_NAME = "lab_session";
 const MAX_AGE = 60 * 60 * 12; // 12 小时
@@ -57,7 +58,9 @@ export async function isAuthed() {
 }
 
 export async function requireAuth() {
+  // 会话过期时直接回登录页，不要抛异常——那样用户只会看到一页
+  // “An error occurred in the Server Components render”，不知道发生了什么。
   if (!(await isAuthed())) {
-    throw new Error("UNAUTHORIZED");
+    redirect("/admin/login?expired=1");
   }
 }

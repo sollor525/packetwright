@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0..\.."
 
 echo ============================================
-echo   Zero Day Lab  -  Docker 方式启动
+echo   Packetwright  -  Docker 方式启动
 echo ============================================
 echo.
 

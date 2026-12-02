@@ -1,8 +1,8 @@
 services:
   site:
     build: .
-    image: zero-day-lab:latest
-    container_name: zero-day-lab
+    image: packetwright:latest
+    container_name: packetwright
     restart: unless-stopped
     # 只监听本机，由 Nginx 对外提供 80/443
     ports:

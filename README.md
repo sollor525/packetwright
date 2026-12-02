@@ -1,4 +1,4 @@
-# Zero Day Lab · 个人主站
+# Packetwright · 个人主站
 
 个人开发者主站：发布自研安全产品（NDR / API 安全监测 / IPS）、产品手册、界面截图、demo 链接，以及技术博客（支持导入 WorkBuddy 导出的 Markdown / HTML 文档）。
 
@@ -112,12 +112,12 @@ sudo npm i -g pm2
 **2. 传代码 + 装依赖**
 
 ```bash
-sudo mkdir -p /opt/zero-day-lab && sudo chown $USER:$USER /opt/zero-day-lab
+sudo mkdir -p /opt/packetwright && sudo chown $USER:$USER /opt/packetwright
 # 在本地项目目录执行（Windows 可用 Git Bash / scp / WinSCP）：
 rsync -av --exclude node_modules --exclude .next --exclude .tmp \
-      --exclude prisma/dev.db ./ user@your-server:/opt/zero-day-lab/
+      --exclude prisma/dev.db ./ user@your-server:/opt/packetwright/
 
-cd /opt/zero-day-lab
+cd /opt/packetwright
 npm ci --omit=dev=false     # 构建需要 devDependencies
 ```
 
@@ -129,7 +129,7 @@ nano .env
 ```
 
 ```ini
-DATABASE_URL="file:/opt/zero-day-lab/prisma/prod.db"
+DATABASE_URL="file:/opt/packetwright/prisma/prod.db"
 ADMIN_PASSWORD="你的强口令"
 SESSION_SECRET="openssl rand -hex 32 的输出"
 ```
@@ -145,17 +145,17 @@ npm run build
 **5. 用 pm2 托管**
 
 ```bash
-pm2 start npm --name zero-day-lab -- start
+pm2 start npm --name packetwright -- start
 pm2 save
 pm2 startup            # 按提示复制执行它输出的那行命令，实现开机自启
-pm2 logs zero-day-lab  # 看日志
+pm2 logs packetwright  # 看日志
 ```
 
 **6. Nginx 反代 + HTTPS**
 
 ```bash
-sudo cp deploy/nginx.conf.example /etc/nginx/conf.d/zero-day-lab.conf
-sudo nano /etc/nginx/conf.d/zero-day-lab.conf   # 改 server_name 为你的域名
+sudo cp deploy/nginx.conf.example /etc/nginx/conf.d/packetwright.conf
+sudo nano /etc/nginx/conf.d/packetwright.conf   # 改 server_name 为你的域名
 sudo nginx -t && sudo systemctl reload nginx
 
 # 免费证书（需要域名已解析到这台机器）
@@ -220,7 +220,29 @@ Next.js 本身可以直接部署，但**当前用的是 SQLite 文件库，Verce
 
 ---
 
-## 四、环境变量
+## 四、后台怎么发内容
+
+入口 `http://localhost:3000/admin`，口令取 `.env` 里的 `ADMIN_PASSWORD`（初始值 `admin123`）。登录有效期 12 小时，过期会自动回登录页并提示。
+
+**发产品**：侧栏「新建产品」→ 填名称与 slug（slug 就是 URL，如 `xflow-ndr`）→ 保存。保存后同一页往下依次是「手册」和「界面截图」两个区块，都在这个页面里加。
+
+**发文章（手写）**：侧栏「新建文章」→ 标题、slug、标签、摘要、正文。正文格式可选 Markdown 或 HTML，Markdown 支持表格、代码块、引用。
+
+**发文章（直接上传文档）**：侧栏「导入文档」，也就是 `/admin/posts/import`。
+
+- 拖入 `.md` / `.markdown` / `.mdx` / `.html` / `.htm` / `.txt`，一次最多 12 篇，单篇 ≤ 3.5 MB
+- 也可以点「或者直接粘贴」，把内容贴进去再选格式
+- 每个文件自动解析标题、标签、摘要、阅读时长，slug 默认取文件名（如 `afxdp-retro.html` → `/blog/afxdp-retro`）
+- 解析结果可以逐项改，点「预览」能在原地看渲染效果
+- 不勾「导入后立即发布」就存草稿；导入后仍可在编辑器里继续改
+- HTML 文档会抽出正文与内联样式，样式被限制在正文容器内；`<script>`、`<iframe>`、`on*` 事件、外链样式都会被清掉
+- 遇到同名 slug 会自动加 `-2`、`-3` 后缀，不会覆盖已有文章
+
+**发产品手册**：产品编辑页 → 手册区块 → 标题、slug、正文（Markdown）→ 添加。同一产品下手册 slug 不能重复。
+
+两个常见卡点：slug 重复会提示「这个 slug 已经被占用了」；文档里的图片若是相对路径会 404，因为 WorkBuddy 导出的 HTML 通常已把图片转成 base64 内嵌，没转的话请把图片放进 `public/` 并把 `src` 改成 `/文件名.png`。
+
+## 五、环境变量
 
 | 变量 | 说明 | 示例 |
 | --- | --- | --- |
@@ -231,21 +253,21 @@ Next.js 本身可以直接部署，但**当前用的是 SQLite 文件库，Verce
 
 ---
 
-## 五、数据备份与迁移
+## 六、数据备份与迁移
 
 ```bash
 # 备份（Node 方案，DB 路径看你 .env）
 cp prisma/prod.db backups/prod-$(date +%F).db
 
 # 恢复
-cp backups/prod-2026-11-22.db prisma/prod.db && pm2 restart zero-day-lab
+cp backups/prod-2026-11-22.db prisma/prod.db && pm2 restart packetwright
 ```
 
-SQLite 备份就是复制文件；建议加一条 cron：`0 3 * * * cp /opt/zero-day-lab/prisma/prod.db /opt/zero-day-lab/backups/prod-$(date +\%F).db`。
+SQLite 备份就是复制文件；建议加一条 cron：`0 3 * * * cp /opt/packetwright/prisma/prod.db /opt/packetwright/backups/prod-$(date +\%F).db`。
 
 ---
 
-## 六、常见问题
+## 七、常见问题
 
 **登录成功却跳回登录页**
 生产模式只在 HTTPS 下加 secure cookie。用 `http://IP:3000` 直接访问时，先确认 Nginx 带了 `X-Forwarded-Proto $scheme`；没配域名证书就先走 `http://IP`（此时代码不会加 secure，可以登录）。
@@ -260,4 +282,4 @@ SQLite 备份就是复制文件；建议加一条 cron：`0 3 * * * cp /opt/zero
 `npm run dev` 固定 3000。改端口：`npx next dev -p 3001`（生产对应 `next start -p`，容器改 `PORT`）。
 
 **改了 schema 之后线上报字段不存在**
-在服务器上执行 `npx prisma db push`，然后 `pm2 restart zero-day-lab`。
+在服务器上执行 `npx prisma db push`，然后 `pm2 restart packetwright`。

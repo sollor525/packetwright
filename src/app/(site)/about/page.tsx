@@ -93,7 +93,7 @@ export default function AboutPage() {
             </h1>
             <div className="mt-6 max-w-2xl space-y-4 text-[14.5px] leading-8 text-dim">
               <p>
-                我是 <span className="text-fg">0xLab</span>，一个做网络安全研发的工程师。
+                我是 <span className="text-fg">Packetwright</span>，一个做网络安全研发的工程师。
                 过去八年里，大部分时间在跟数据面、报文解析和检测规则打交道——
                 说白了就是<span className="text-fg">让机器在几十 Gbps 的流量里，快速且准确地发现异常</span>。
               </p>
@@ -120,9 +120,9 @@ export default function AboutPage() {
 
           <div className="card p-6">
             <div className="grid h-16 w-16 place-items-center rounded-2xl border border-brand/30 bg-brand/10">
-              <span className="mono text-xl font-bold text-brand">0x</span>
+              <span className="mono text-xl font-bold text-brand">PW</span>
             </div>
-            <div className="mt-4 text-[15px] font-semibold text-fg">0xLab</div>
+            <div className="mt-4 text-[15px] font-semibold text-fg">Packetwright</div>
             <div className="mono mt-1 text-[11.5px] tracking-[0.12em] text-faint">
               SECURITY ENGINEER
             </div>

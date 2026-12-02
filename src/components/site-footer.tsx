@@ -11,9 +11,9 @@ export default function SiteFooter() {
           <div>
             <div className="flex items-center gap-2.5">
               <span className="grid h-8 w-8 place-items-center rounded-lg border border-brand/30 bg-brand/10">
-                <span className="mono text-[13px] font-bold text-brand">0x</span>
+                <span className="mono text-[13px] font-bold text-brand">PW</span>
               </span>
-              <span className="mono text-[13px] font-semibold tracking-[0.18em]">0xLAB</span>
+              <span className="mono text-[13px] font-semibold tracking-[0.18em]">PACKETWRIGHT</span>
             </div>
             <p className="mt-4 max-w-sm text-[13.5px] leading-7 text-dim">
               一个人写代码、跑流量、抓包分析的地方。这里发布我做的网络安全产品，
@@ -43,7 +43,7 @@ export default function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-line pt-6 text-[12px] text-faint md:flex-row md:items-center">
-          <span className="mono">© {new Date().getFullYear()} 0xLAB · 保留所有权利</span>
+          <span className="mono">© {new Date().getFullYear()} PACKETWRIGHT · 保留所有权利</span>
           <span className="mono flex items-center gap-2">
             <span className="live-dot" /> all systems operational
           </span>

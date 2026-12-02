@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import PostForm from "@/components/admin/post-form";
+import AdminNotice from "@/components/admin/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -34,16 +35,7 @@ export default async function EditPostPage({
         </Link>
       </div>
 
-      {sp?.saved && (
-        <div className="rounded-lg border border-[#1e5148] bg-[#0d2b28] px-4 py-2.5 text-[12px] text-brand">
-          已保存并刷新前台缓存。
-        </div>
-      )}
-      {sp?.err && (
-        <div className="rounded-lg border border-[#5c2a33] bg-[#3a1d24] px-4 py-2.5 text-[12px] text-[#ff8a9b]">
-          保存失败：标题与 slug 不能为空。
-        </div>
-      )}
+      <AdminNotice saved={sp?.saved} err={sp?.err} />
 
       <PostForm post={post} />
     </div>
