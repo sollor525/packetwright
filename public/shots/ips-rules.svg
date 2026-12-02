@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" font-family="'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif">
+  <rect width="1280" height="800" fill="#070c16"/>
+  <rect width="1280" height="46" fill="#0a1120"/>
+  <line x1="0" y1="46" x2="1280" y2="46" stroke="#1b2537"/>
+  <circle cx="20" cy="23" r="5" fill="#ff5f57" opacity="0.8"/>
+  <circle cx="38" cy="23" r="5" fill="#febc2e" opacity="0.8"/>
+  <circle cx="56" cy="23" r="5" fill="#28c840" opacity="0.8"/>
+  <text x="82" y="28" fill="#8fa2bd" font-size="12" font-family="monospace">XShield IPS · 规则与虚拟补丁 · strict-2026.11</text>
+
+  <rect y="46" width="200" height="754" fill="#080e1a"/>
+  <line x1="200" y1="46" x2="200" y2="800" stroke="#1b2537"/>
+  <rect x="18" y="66" width="26" height="26" rx="7" fill="#2b2010" stroke="#5a4318"/>
+  <text x="22" y="85" fill="#ffb84d" font-size="11" font-weight="bold" font-family="monospace">XS</text>
+  <text x="54" y="84" fill="#e9eefb" font-size="13" font-weight="600">XShield</text>
+  <text x="54" y="98" fill="#5f728c" font-size="9" font-family="monospace">v3.1.0</text>
+  <text x="26" y="143" fill="#8b9bb4" font-size="12.5">运行看板</text>
+  <text x="26" y="175" fill="#8b9bb4" font-size="12.5">告警中心</text>
+  <rect x="10" y="186" width="180" height="32" rx="7" fill="#241b0d"/>
+  <rect x="10" y="186" width="3" height="32" rx="1.5" fill="#ffb84d"/>
+  <text x="26" y="207" fill="#ffb84d" font-size="12.5">规则与补丁</text>
+  <text x="26" y="245" fill="#8b9bb4" font-size="12.5">策略下发</text>
+  <text x="26" y="277" fill="#8b9bb4" font-size="12.5">接口与 bypass</text>
+  <text x="26" y="309" fill="#8b9bb4" font-size="12.5">取证回溯</text>
+
+  <text x="224" y="86" fill="#f2f6ff" font-size="20" font-weight="600">规则与虚拟补丁</text>
+  <text x="224" y="106" fill="#5f728c" font-size="11.5">12,804 条 · 其中虚拟补丁 3,214 条 · 编译于 2026-11-20 04:00</text>
+  <g font-size="11">
+    <rect x="940" y="70" width="88" height="26" rx="6" fill="#0c1522" stroke="#233149"/><text x="956" y="87" fill="#8b9bb4">只读模式</text>
+    <rect x="1036" y="70" width="88" height="26" rx="6" fill="#3a2c15" stroke="#4d3a1c"/><text x="1052" y="87" fill="#ffb84d">热加载</text>
+    <rect x="1132" y="70" width="92" height="26" rx="6" fill="#241b0d" stroke="#5a4318"/><text x="1148" y="87" fill="#ffb84d">导入规则</text>
+  </g>
+
+  <!-- filters -->
+  <g font-size="10.5">
+    <rect x="224" y="124" width="110" height="26" rx="6" fill="#0c1522" stroke="#233149"/><text x="240" y="141" fill="#8b9bb4">全部等级 ▾</text>
+    <rect x="342" y="124" width="100" height="26" rx="6" fill="#0c1522" stroke="#233149"/><text x="358" y="141" fill="#8b9bb4">全部动作 ▾</text>
+    <rect x="450" y="124" width="110" height="26" rx="6" fill="#0c1522" stroke="#233149"/><text x="466" y="141" fill="#8b9bb4">仅虚拟补丁</text>
+    <rect x="580" y="124" width="300" height="26" rx="6" fill="#0c1522" stroke="#233149"/><text x="594" y="141" fill="#4d5d75">搜索 sid / 关键字 / CVE</text>
+  </g>
+
+  <!-- table -->
+  <rect x="224" y="164" width="700" height="606" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <g font-size="9.5" font-family="monospace" fill="#4d5d75" letter-spacing="1">
+    <text x="244" y="188">等级</text><text x="300" y="188">SID / 规则</text>
+    <text x="660" y="188">命中</text><text x="760" y="188">动作</text>
+  </g>
+  <line x1="224" y1="200" x2="924" y2="200" stroke="#1b2537"/>
+
+  <g font-size="11">
+    <!-- row1 selected -->
+    <rect x="232" y="210" width="684" height="72" rx="7" fill="#241b0d" stroke="#5a4318"/>
+    <rect x="244" y="222" width="42" height="17" rx="4" fill="#3a1d24"/><text x="251" y="234" fill="#ff6b81" font-size="9">高危</text>
+    <text x="300" y="232" fill="#ffb84d" font-size="10" font-family="monospace">2019401 · rev 14</text>
+    <text x="300" y="250" fill="#f2f6ff" font-size="12">Log4Shell JNDI 注入（HTTP header / body）</text>
+    <text x="300" y="268" fill="#8b9bb4" font-size="9.5" font-family="monospace">CVE-2021-44228 · ET WEB_SPECIFIC_APPS</text>
+    <text x="656" y="246" fill="#dfe8f7" font-size="11" font-family="monospace">12,904</text>
+    <rect x="748" y="232" width="64" height="22" rx="5" fill="#3a1d24" stroke="#5c2a33"/><text x="762" y="247" fill="#ff6b81" font-size="10">drop ▾</text>
+    <text x="826" y="246" fill="#5f728c" font-size="9">误报 低</text>
+
+    <!-- row2 -->
+    <line x1="232" y1="282" x2="916" y2="282" stroke="#131c2b"/>
+    <rect x="244" y="294" width="42" height="17" rx="4" fill="#3a1d24"/><text x="251" y="306" fill="#ff6b81" font-size="9">高危</text>
+    <text x="300" y="304" fill="#8b9bb4" font-size="10" font-family="monospace">2018311 · rev 9</text>
+    <text x="300" y="322" fill="#dfe8f7" font-size="12">Apache Path Traversal（2.4.49）</text>
+    <text x="300" y="340" fill="#5f728c" font-size="9.5" font-family="monospace">CVE-2021-41773</text>
+    <text x="656" y="318" fill="#dfe8f7" font-size="11" font-family="monospace">3,102</text>
+    <rect x="748" y="304" width="64" height="22" rx="5" fill="#3a1d24" stroke="#5c2a33"/><text x="762" y="319" fill="#ff6b81" font-size="10">drop ▾</text>
+    <text x="826" y="318" fill="#5f728c" font-size="9">误报 低</text>
+
+    <!-- row3 -->
+    <line x1="232" y1="354" x2="916" y2="354" stroke="#131c2b"/>
+    <rect x="244" y="366" width="42" height="17" rx="4" fill="#3a2c15"/><text x="251" y="378" fill="#ffb84d" font-size="9">中危</text>
+    <text x="300" y="376" fill="#8b9bb4" font-size="10" font-family="monospace">3000117 · rev 2</text>
+    <text x="300" y="394" fill="#dfe8f7" font-size="12">Modbus 非法写多个寄存器（工控）</text>
+    <text x="300" y="412" fill="#5f728c" font-size="9.5" font-family="monospace">自研 · 无 CVE</text>
+    <text x="656" y="390" fill="#dfe8f7" font-size="11" font-family="monospace">842</text>
+    <rect x="748" y="376" width="64" height="22" rx="5" fill="#3a1d24" stroke="#5c2a33"/><text x="762" y="391" fill="#ff6b81" font-size="10">drop ▾</text>
+    <text x="826" y="390" fill="#ffb84d" font-size="9">误报 中</text>
+
+    <!-- row4 -->
+    <line x1="232" y1="426" x2="916" y2="426" stroke="#131c2b"/>
+    <rect x="244" y="438" width="42" height="17" rx="4" fill="#3a2c15"/><text x="251" y="450" fill="#ffb84d" font-size="9">中危</text>
+    <text x="300" y="448" fill="#8b9bb4" font-size="10" font-family="monospace">3000981 · rev 1</text>
+    <text x="300" y="466" fill="#dfe8f7" font-size="12">可疑 C2 · 已知恶意 JA4 指纹</text>
+    <text x="300" y="484" fill="#5f728c" font-size="9.5" font-family="monospace">威胁情报 · ja4_ioc</text>
+    <text x="656" y="462" fill="#dfe8f7" font-size="11" font-family="monospace">58</text>
+    <rect x="748" y="448" width="64" height="22" rx="5" fill="#3a2c15" stroke="#4d3a1c"/><text x="758" y="463" fill="#ffb84d" font-size="10">alert ▾</text>
+    <text x="826" y="462" fill="#ffb84d" font-size="9">误报 中</text>
+
+    <!-- row5 -->
+    <line x1="232" y1="498" x2="916" y2="498" stroke="#131c2b"/>
+    <rect x="244" y="510" width="42" height="17" rx="4" fill="#3a2c15"/><text x="251" y="522" fill="#ffb84d" font-size="9">中危</text>
+    <text x="300" y="520" fill="#8b9bb4" font-size="10" font-family="monospace">1000042 · rev 3</text>
+    <text x="300" y="538" fill="#dfe8f7" font-size="12">SMB 横向移动 · 异常会话建立</text>
+    <text x="300" y="556" fill="#5f728c" font-size="9.5" font-family="monospace">ATT&amp;CK T1021.002</text>
+    <text x="656" y="534" fill="#dfe8f7" font-size="11" font-family="monospace">214</text>
+    <rect x="748" y="520" width="64" height="22" rx="5" fill="#3a2c15" stroke="#4d3a1c"/><text x="758" y="535" fill="#ffb84d" font-size="10">reject ▾</text>
+    <text x="826" y="534" fill="#ffb84d" font-size="9">误报 中</text>
+
+    <!-- row6 -->
+    <line x1="232" y1="570" x2="916" y2="570" stroke="#131c2b"/>
+    <rect x="244" y="582" width="42" height="17" rx="4" fill="#1a2436"/><text x="251" y="594" fill="#8b9bb4" font-size="9">低危</text>
+    <text x="300" y="592" fill="#8b9bb4" font-size="10" font-family="monospace">2024411 · rev 5</text>
+    <text x="300" y="610" fill="#dfe8f7" font-size="12">Struts2 OGNL 远程代码执行</text>
+    <text x="300" y="628" fill="#5f728c" font-size="9.5" font-family="monospace">CVE-2017-5638 · 老系统</text>
+    <text x="656" y="606" fill="#dfe8f7" font-size="11" font-family="monospace">0</text>
+    <rect x="748" y="592" width="64" height="22" rx="5" fill="#0c1522" stroke="#233149"/><text x="758" y="607" fill="#8b9bb4" font-size="10">disabled</text>
+    <text x="826" y="606" fill="#5f728c" font-size="9">误报 低</text>
+
+    <!-- row7 -->
+    <line x1="232" y1="642" x2="916" y2="642" stroke="#131c2b"/>
+    <rect x="244" y="654" width="42" height="17" rx="4" fill="#3a2c15"/><text x="251" y="666" fill="#ffb84d" font-size="9">中危</text>
+    <text x="300" y="664" fill="#8b9bb4" font-size="10" font-family="monospace">2027701 · rev 2</text>
+    <text x="300" y="682" fill="#dfe8f7" font-size="12">HTTP 可疑扫描 · 目录爆破</text>
+    <text x="300" y="700" fill="#5f728c" font-size="9.5" font-family="monospace">threshold 20/min</text>
+    <text x="656" y="678" fill="#dfe8f7" font-size="11" font-family="monospace">9,411</text>
+    <rect x="748" y="664" width="64" height="22" rx="5" fill="#0c1522" stroke="#233149"/><text x="758" y="679" fill="#8b9bb4" font-size="10">alert ▾</text>
+    <text x="826" y="678" fill="#2ee6c8" font-size="9">误报 高</text>
+
+    <text x="244" y="748" fill="#4d5d75" font-size="10" font-family="monospace">显示 1–7 / 12,804 · 按命中次数排序</text>
+  </g>
+
+  <!-- editor -->
+  <rect x="940" y="164" width="316" height="606" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <text x="960" y="190" fill="#f2f6ff" font-size="13" font-weight="600">规则详情</text>
+  <text x="960" y="208" fill="#5f728c" font-size="10" font-family="monospace">sid 3000117 · rev 2</text>
+  <line x1="940" y1="222" x2="1256" y2="222" stroke="#1b2537"/>
+
+  <text x="960" y="246" fill="#64748b" font-size="9.5" font-family="monospace" letter-spacing="1">RULE</text>
+  <rect x="956" y="256" width="284" height="164" rx="7" fill="#060a13" stroke="#1e2b40"/>
+  <g font-size="9.5" font-family="monospace" fill="#c3d2e8">
+    <text x="968" y="276" fill="#3d4d64">1</text><text x="982" y="276" fill="#ffb84d">alert</text><text x="1020" y="276">tcp any any -&gt;</text>
+    <text x="982" y="292">$ICS_NET 502 (</text>
+    <text x="968" y="308" fill="#3d4d64">2</text><text x="982" y="308">msg:</text><text x="1014" y="308" fill="#2ee6c8">"Modbus 非法写多个寄存器";</text>
+    <text x="968" y="324" fill="#3d4d64">3</text><text x="982" y="324">flow:established,to_server;</text>
+    <text x="968" y="340" fill="#3d4d64">4</text><text x="982" y="340">content:</text><text x="1032" y="340" fill="#2ee6c8">"|00 00|"</text><text x="1092" y="340">; depth:2;</text>
+    <text x="968" y="356" fill="#3d4d64">5</text><text x="982" y="356">content:</text><text x="1032" y="356" fill="#2ee6c8">"|00 10|"</text><text x="1092" y="356">; within:6;</text>
+    <text x="968" y="372" fill="#3d4d64">6</text><text x="982" y="372">byte_test:2,&gt;,125,offset:4,</text>
+    <text x="982" y="388">        relative;</text>
+    <text x="968" y="404" fill="#3d4d64">7</text><text x="982" y="404">classtype:attempted-admin;</text>
+  </g>
+
+  <text x="960" y="442" fill="#64748b" font-size="9.5" font-family="monospace" letter-spacing="1">属性</text>
+  <g font-size="10">
+    <text x="960" y="464" fill="#8b9bb4">CVE</text><text x="1236" y="464" fill="#dfe8f7" text-anchor="end" font-family="monospace">—</text>
+    <text x="960" y="484" fill="#8b9bb4">误报风险</text><text x="1236" y="484" fill="#ffb84d" text-anchor="end">中（评分 6/10）</text>
+    <text x="960" y="504" fill="#8b9bb4">推荐动作</text><text x="1236" y="504" fill="#ff6b81" text-anchor="end" font-family="monospace">drop</text>
+    <text x="960" y="524" fill="#8b9bb4">覆盖资产</text><text x="1236" y="524" fill="#dfe8f7" text-anchor="end" font-family="monospace">14 台 PLC</text>
+    <text x="960" y="544" fill="#8b9bb4">最近命中</text><text x="1236" y="544" fill="#dfe8f7" text-anchor="end" font-family="monospace">12 分钟前</text>
+  </g>
+
+  <rect x="960" y="566" width="276" height="64" rx="7" fill="#241b0d" stroke="#5a4318"/>
+  <text x="974" y="586" fill="#ffb84d" font-size="10.5">⚠ 该规则会阻断写寄存器操作</text>
+  <text x="974" y="604" fill="#8b9bb4" font-size="9.5">上线前请确认产线 2 号线的写入周期，</text>
+  <text x="974" y="618" fill="#8b9bb4" font-size="9.5">建议先以 alert 模式观察 24 小时。</text>
+
+  <rect x="960" y="648" width="132" height="32" rx="7" fill="#ffb84d"/>
+  <text x="984" y="669" fill="#1a1204" font-size="11.5" font-weight="600">热加载生效</text>
+  <rect x="1104" y="648" width="132" height="32" rx="7" fill="#0c1522" stroke="#233149"/>
+  <text x="1130" y="669" fill="#8b9bb4" font-size="11.5">先灰度 10%</text>
+
+  <line x1="960" y1="700" x2="1236" y2="700" stroke="#1b2537"/>
+  <text x="960" y="722" fill="#4d5d75" font-size="9.5" font-family="monospace">LAST COMPILE 04:00 · 12,804 RULES</text>
+  <text x="960" y="740" fill="#4d5d75" font-size="9.5" font-family="monospace">HYPERSCAN DB 1.2 GB · SCAN 1.7μs</text>
+</svg>

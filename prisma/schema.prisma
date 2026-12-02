@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// 产品：NDR / API 安全监测 / IPS ……
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  enName      String   @default("")
+  tagline     String   @default("")
+  category    String   @default("网络安全")
+  status      String   @default("已发布")
+  version     String   @default("v1.0.0")
+  summary     String   @default("")
+  description String   @default("")
+  /// JSON 字符串：[{ "title": "", "desc": "" }]
+  features    String   @default("[]")
+  stack       String   @default("")
+  demoUrl     String   @default("")
+  repoUrl     String   @default("")
+  accent      String   @default("cyan")
+  featured    Boolean  @default(false)
+  sort        Int      @default(0)
+  docs        Doc[]
+  shots       Screenshot[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+/// 产品手册 / 部署文档 / API 参考
+model Doc {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  title     String
+  kind      String  @default("使用手册")
+  slug      String
+  content   String  @default("")
+  sort      Int     @default(0)
+
+  @@unique([productId, slug])
+}
+
+/// 产品界面截图
+model Screenshot {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  title     String
+  caption   String  @default("")
+  imageUrl  String
+  sort      Int     @default(0)
+}
+
+/// 技术博客
+model Post {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String   @default("")
+  content     String   @default("")
+  /// markdown | html（导入 WorkBuddy 导出的 HTML 报告时为 html）
+  contentFormat String @default("markdown")
+  /// 导入来源文件名，便于回溯
+  sourceFile  String   @default("")
+  tags        String   @default("")
+  readMinutes Int      @default(6)
+  published   Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  views       Int      @default(0)
+}

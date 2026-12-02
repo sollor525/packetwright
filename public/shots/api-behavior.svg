@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" font-family="'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif">
+  <defs>
+    <linearGradient id="bh" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff6b81" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ff6b81" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="800" fill="#070c16"/>
+  <rect width="1280" height="46" fill="#0a1120"/>
+  <line x1="0" y1="46" x2="1280" y2="46" stroke="#1b2537"/>
+  <circle cx="20" cy="23" r="5" fill="#ff5f57" opacity="0.8"/>
+  <circle cx="38" cy="23" r="5" fill="#febc2e" opacity="0.8"/>
+  <circle cx="56" cy="23" r="5" fill="#28c840" opacity="0.8"/>
+  <text x="82" y="28" fill="#8fa2bd" font-size="12" font-family="monospace">APIGuard · 越权检测 · 规则 api-bola-enumeration</text>
+
+  <rect y="46" width="200" height="754" fill="#080e1a"/>
+  <line x1="200" y1="46" x2="200" y2="800" stroke="#1b2537"/>
+  <rect x="18" y="66" width="26" height="26" rx="7" fill="#161a35" stroke="#2f3a6b"/>
+  <text x="22" y="85" fill="#8b9cff" font-size="11" font-weight="bold" font-family="monospace">AG</text>
+  <text x="54" y="84" fill="#e9eefb" font-size="13" font-weight="600">APIGuard</text>
+  <text x="54" y="98" fill="#5f728c" font-size="9" font-family="monospace">v0.9.3 · beta</text>
+  <text x="26" y="143" fill="#8b9bb4" font-size="12.5">API 资产清单</text>
+  <text x="26" y="175" fill="#8b9bb4" font-size="12.5">影子接口</text>
+  <rect x="10" y="186" width="180" height="32" rx="7" fill="#141833"/>
+  <rect x="10" y="186" width="3" height="32" rx="1.5" fill="#7c8cff"/>
+  <text x="26" y="207" fill="#8b9cff" font-size="12.5">越权检测</text>
+  <text x="26" y="245" fill="#8b9bb4" font-size="12.5">敏感数据</text>
+  <text x="26" y="277" fill="#8b9bb4" font-size="12.5">调用基线</text>
+  <text x="26" y="309" fill="#8b9bb4" font-size="12.5">策略管理</text>
+  <text x="26" y="341" fill="#8b9bb4" font-size="12.5">Agent 状态</text>
+
+  <text x="224" y="86" fill="#f2f6ff" font-size="20" font-weight="600">越权行为分析</text>
+  <text x="224" y="106" fill="#5f728c" font-size="11.5">按 token 聚合 · 窗口 60s · 对象 ID 枚举速率</text>
+  <g font-size="11">
+    <rect x="1010" y="70" width="96" height="26" rx="6" fill="#0c1522" stroke="#233149"/><text x="1026" y="87" fill="#8b9bb4">最近 6 小时</text>
+    <rect x="1114" y="70" width="110" height="26" rx="6" fill="#141833" stroke="#2f3a6b"/><text x="1130" y="87" fill="#8b9cff">导出事件</text>
+  </g>
+
+  <!-- chart -->
+  <rect x="224" y="118" width="1032" height="316" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <text x="244" y="146" fill="#e9eefb" font-size="13" font-weight="600">对象 ID 枚举速率</text>
+  <text x="244" y="164" fill="#5f728c" font-size="10">每分钟不同对象 ID 数量 / token · 阈值 50</text>
+
+  <g stroke="#152034" stroke-width="1">
+    <line x1="264" y1="210" x2="1216" y2="210"/>
+    <line x1="264" y1="262" x2="1216" y2="262"/>
+    <line x1="264" y1="314" x2="1216" y2="314"/>
+    <line x1="264" y1="366" x2="1216" y2="366"/>
+    <line x1="264" y1="400" x2="1216" y2="400"/>
+  </g>
+  <g font-size="9" font-family="monospace" fill="#3d4d64" text-anchor="end">
+    <text x="256" y="213">150</text><text x="256" y="265">100</text>
+    <text x="256" y="317">50</text><text x="256" y="369">0</text>
+  </g>
+
+  <!-- anomaly region -->
+  <rect x="852" y="200" width="164" height="200" fill="#ff6b81" opacity="0.06"/>
+  <text x="862" y="222" fill="#ff8a9b" font-size="9.5" font-family="monospace">ANOMALY 14:22–14:37</text>
+
+  <!-- threshold -->
+  <line x1="264" y1="314" x2="1216" y2="314" stroke="#ffb84d" stroke-width="1" stroke-dasharray="5 4" opacity="0.7"/>
+  <text x="1216" y="308" fill="#ffb84d" font-size="9" font-family="monospace" text-anchor="end">threshold 50</text>
+
+  <path d="M264,392 L306,388 L348,392 L390,386 L432,390 L474,384 L516,390 L558,386 L600,390 L642,384 L684,388 L726,382 L768,388 L810,384 L852,376 L894,330 L936,268 L978,232 L1020,214 L1062,220 L1104,262 L1146,340 L1188,384 L1216,388 L1216,400 L264,400 Z" fill="url(#bh)"/>
+  <polyline points="264,392 306,388 348,392 390,386 432,390 474,384 516,390 558,386 600,390 642,384 684,388 726,382 768,388 810,384 852,376 894,330 936,268 978,232 1020,214 1062,220 1104,262 1146,340 1188,384 1216,388" fill="none" stroke="#ff6b81" stroke-width="2"/>
+  <circle cx="1020" cy="214" r="4" fill="#ff6b81"/><circle cx="1020" cy="214" r="8" fill="#ff6b81" opacity="0.18"/>
+
+  <g font-size="9" font-family="monospace" fill="#3d4d64" text-anchor="middle">
+    <text x="264" y="420">13:30</text><text x="474" y="420">14:00</text>
+    <text x="684" y="420">14:30</text><text x="894" y="420">15:00</text><text x="1104" y="420">15:30</text>
+  </g>
+
+  <!-- events table -->
+  <rect x="224" y="450" width="676" height="320" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <text x="244" y="478" fill="#e9eefb" font-size="13" font-weight="600">触发事件</text>
+  <text x="800" y="478" fill="#5f728c" font-size="10" font-family="monospace">4 条</text>
+  <line x1="224" y1="492" x2="900" y2="492" stroke="#1b2537"/>
+
+  <g font-size="10.5" font-family="monospace">
+    <rect x="232" y="502" width="660" height="62" rx="7" fill="#1a1224" stroke="#4a2430"/>
+    <text x="246" y="522" fill="#ff8a9b" font-size="9.5">HIGH · 14:31:02</text>
+    <text x="246" y="540" fill="#f2f6ff" font-size="11.5">token 8f3a…c21e 枚举 131 个 order id，成功率 97%</text>
+    <text x="246" y="556" fill="#8b9bb4" font-size="10">client_ip 203.0.113.42 · client_id web-app · ua Chrome/141</text>
+
+    <rect x="232" y="572" width="660" height="56" rx="7" fill="#0d1523"/>
+    <text x="246" y="592" fill="#ffb84d" font-size="9.5">MEDIUM · 14:26:44</text>
+    <text x="246" y="610" fill="#dfe8f7" font-size="11.5">token 8f3a…c21e 连续 200 次 404，疑似扫描</text>
+    <text x="246" y="624" fill="#5f728c" font-size="10">client_ip 203.0.113.42</text>
+
+    <rect x="232" y="636" width="660" height="56" rx="7" fill="#0d1523"/>
+    <text x="246" y="656" fill="#ffb84d" font-size="9.5">MEDIUM · 14:22:18</text>
+    <text x="246" y="674" fill="#dfe8f7" font-size="11.5">登录接口异常：同一账号 12 次密码错误后成功</text>
+    <text x="246" y="688" fill="#5f728c" font-size="10">client_ip 203.0.113.42 · /api/v1/auth/login</text>
+
+    <rect x="232" y="700" width="660" height="56" rx="7" fill="#0d1523"/>
+    <text x="246" y="720" fill="#5f728c" font-size="9.5">LOW · 14:19:51</text>
+    <text x="246" y="738" fill="#dfe8f7" font-size="11.5">UA 与 JA4 指纹不一致（声明 Chrome，实为 curl）</text>
+  </g>
+
+  <!-- verdict panel -->
+  <rect x="916" y="450" width="340" height="320" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <text x="936" y="478" fill="#f2f6ff" font-size="13" font-weight="600">判定详情</text>
+  <line x1="916" y1="492" x2="1256" y2="492" stroke="#1b2537"/>
+
+  <text x="936" y="516" fill="#64748b" font-size="9.5" font-family="monospace" letter-spacing="1">TOKEN</text>
+  <text x="936" y="534" fill="#dfe8f7" font-size="11" font-family="monospace">8f3a91c2…c21e · user#4412</text>
+
+  <text x="936" y="560" fill="#64748b" font-size="9.5" font-family="monospace" letter-spacing="1">统计窗口 14:22–14:37</text>
+  <g font-size="10.5">
+    <text x="936" y="582" fill="#a9b8d2">不同对象 ID</text>
+    <text x="1236" y="582" fill="#ff8a9b" font-size="12" text-anchor="end" font-weight="600">131 / 50</text>
+    <text x="936" y="604" fill="#a9b8d2">成功响应占比</text>
+    <text x="1236" y="604" fill="#ff8a9b" font-size="12" text-anchor="end" font-weight="600">97%</text>
+    <text x="936" y="626" fill="#a9b8d2">请求间隔中位数</text>
+    <text x="1236" y="626" fill="#dfe8f7" text-anchor="end">312 ms</text>
+    <text x="936" y="648" fill="#a9b8d2">基线偏离度</text>
+    <text x="1236" y="648" fill="#ff8a9b" text-anchor="end">+18.4 σ</text>
+  </g>
+
+  <line x1="936" y1="666" x2="1236" y2="666" stroke="#1b2537"/>
+  <text x="936" y="688" fill="#64748b" font-size="9.5" font-family="monospace" letter-spacing="1">判定</text>
+  <text x="936" y="708" fill="#ff8a9b" font-size="12" font-weight="600">水平越权遍历（BOLA）</text>
+  <text x="936" y="728" fill="#8b9bb4" font-size="10" line-height="1.5">对象 ID 枚举速率与成功率同时越界，</text>
+  <text x="936" y="744" fill="#8b9bb4" font-size="10">且该 token 历史上从未访问过这些 ID。</text>
+
+  <rect x="936" y="752" width="90" height="0" fill="none"/>
+</svg>

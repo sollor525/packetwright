@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" font-family="'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif">
+  <defs>
+    <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7c8cff" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#7c8cff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="800" fill="#070c16"/>
+  <rect width="1280" height="46" fill="#0a1120"/>
+  <line x1="0" y1="46" x2="1280" y2="46" stroke="#1b2537"/>
+  <circle cx="20" cy="23" r="5" fill="#ff5f57" opacity="0.8"/>
+  <circle cx="38" cy="23" r="5" fill="#febc2e" opacity="0.8"/>
+  <circle cx="56" cy="23" r="5" fill="#28c840" opacity="0.8"/>
+  <text x="82" y="28" fill="#8fa2bd" font-size="12" font-family="monospace">APIGuard · prod-payment / prod-order · 2,148 个接口</text>
+
+  <rect y="46" width="200" height="754" fill="#080e1a"/>
+  <line x1="200" y1="46" x2="200" y2="800" stroke="#1b2537"/>
+  <rect x="18" y="66" width="26" height="26" rx="7" fill="#161a35" stroke="#2f3a6b"/>
+  <text x="22" y="85" fill="#8b9cff" font-size="11" font-weight="bold" font-family="monospace">AG</text>
+  <text x="54" y="84" fill="#e9eefb" font-size="13" font-weight="600">APIGuard</text>
+  <text x="54" y="98" fill="#5f728c" font-size="9" font-family="monospace">v0.9.3 · beta</text>
+
+  <rect x="10" y="122" width="180" height="32" rx="7" fill="#141833"/>
+  <rect x="10" y="122" width="3" height="32" rx="1.5" fill="#7c8cff"/>
+  <text x="26" y="143" fill="#8b9cff" font-size="12.5">API 资产清单</text>
+  <text x="26" y="181" fill="#8b9bb4" font-size="12.5">影子接口</text>
+  <rect x="146" y="170" width="26" height="15" rx="7" fill="#3a1d24"/><text x="152" y="181" fill="#ff6b81" font-size="9" font-family="monospace">47</text>
+  <text x="26" y="213" fill="#8b9bb4" font-size="12.5">越权检测</text>
+  <text x="26" y="245" fill="#8b9bb4" font-size="12.5">敏感数据</text>
+  <text x="26" y="277" fill="#8b9bb4" font-size="12.5">调用基线</text>
+  <text x="26" y="309" fill="#8b9bb4" font-size="12.5">策略管理</text>
+  <text x="26" y="341" fill="#8b9bb4" font-size="12.5">Agent 状态</text>
+  <line x1="18" y1="366" x2="182" y2="366" stroke="#141d2c"/>
+  <text x="18" y="390" fill="#4d5d75" font-size="9.5" font-family="monospace" letter-spacing="1.4">NAMESPACES</text>
+  <circle cx="24" cy="412" r="3" fill="#7c8cff"/><text x="34" y="416" fill="#8b9bb4" font-size="11.5">prod-payment</text>
+  <circle cx="24" cy="436" r="3" fill="#7c8cff"/><text x="34" y="440" fill="#8b9bb4" font-size="11.5">prod-order</text>
+  <circle cx="24" cy="460" r="3" fill="#2ee6c8"/><text x="34" y="464" fill="#8b9bb4" font-size="11.5">prod-user</text>
+  <circle cx="24" cy="484" r="3" fill="#4a6485"/><text x="34" y="488" fill="#8b9bb4" font-size="11.5">staging-*</text>
+
+  <text x="224" y="86" fill="#f2f6ff" font-size="20" font-weight="600">API 资产清单</text>
+  <text x="224" y="106" fill="#5f728c" font-size="11.5">运行时观测 24h · 与 OpenAPI 文档自动比对</text>
+
+  <g font-size="11">
+    <rect x="962" y="70" width="84" height="26" rx="6" fill="#3a1d24" stroke="#5c2a33"/><text x="978" y="87" fill="#ff6b81">影子 47</text>
+    <rect x="1054" y="70" width="84" height="26" rx="6" fill="#3a2c15" stroke="#4d3a1c"/><text x="1070" y="87" fill="#ffb84d">僵尸 12</text>
+    <rect x="1146" y="70" width="78" height="26" rx="6" fill="#0f2a2a" stroke="#1e5148"/><text x="1160" y="87" fill="#2ee6c8">文档化</text>
+  </g>
+
+  <!-- table -->
+  <rect x="224" y="118" width="720" height="500" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <g font-size="9.5" font-family="monospace" fill="#4d5d75" letter-spacing="1">
+    <text x="246" y="146">METHOD</text><text x="316" y="146">PATH</text>
+    <text x="640" y="146">24H CALLS</text><text x="760" y="146">P99</text><text x="846" y="146">文档</text>
+  </g>
+  <line x1="224" y1="158" x2="944" y2="158" stroke="#1b2537"/>
+
+  <g font-size="11.5" font-family="monospace">
+    <!-- r1 -->
+    <rect x="232" y="168" width="704" height="46" fill="#101528"/>
+    <rect x="246" y="182" width="46" height="18" rx="4" fill="#0f2a2a"/><text x="256" y="195" fill="#2ee6c8" font-size="9.5">GET</text>
+    <text x="316" y="195" fill="#dfe8f7" font-size="12">/api/v1/orders</text>
+    <text x="640" y="195" fill="#a9b8d2">128,402</text>
+    <text x="760" y="195" fill="#a9b8d2">12 ms</text>
+    <rect x="840" y="182" width="58" height="18" rx="4" fill="#0f2a2a"/><text x="850" y="195" fill="#2ee6c8" font-size="9.5">已声明</text>
+    <!-- r2 -->
+    <line x1="232" y1="214" x2="936" y2="214" stroke="#131c2b"/>
+    <rect x="246" y="228" width="46" height="18" rx="4" fill="#1c2140"/><text x="253" y="241" fill="#8b9cff" font-size="9.5">POST</text>
+    <text x="316" y="241" fill="#dfe8f7" font-size="12">/api/v1/orders</text>
+    <text x="640" y="241" fill="#a9b8d2">21,330</text>
+    <text x="760" y="241" fill="#a9b8d2">38 ms</text>
+    <rect x="840" y="228" width="58" height="18" rx="4" fill="#0f2a2a"/><text x="850" y="241" fill="#2ee6c8" font-size="9.5">已声明</text>
+    <!-- r3 shadow -->
+    <line x1="232" y1="260" x2="936" y2="260" stroke="#131c2b"/>
+    <rect x="232" y="260" width="704" height="46" fill="#1a1224"/>
+    <rect x="232" y="260" width="3" height="46" fill="#ff6b81"/>
+    <rect x="246" y="274" width="46" height="18" rx="4" fill="#0f2a2a"/><text x="256" y="287" fill="#2ee6c8" font-size="9.5">GET</text>
+    <text x="316" y="287" fill="#f2f6ff" font-size="12">/api/v1/orders/{id}/items</text>
+    <text x="640" y="287" fill="#ff8a9b">96,118</text>
+    <text x="760" y="287" fill="#ff8a9b">9 ms</text>
+    <rect x="840" y="274" width="66" height="18" rx="4" fill="#3a1d24"/><text x="850" y="287" fill="#ff6b81" font-size="9.5">影子 API</text>
+    <!-- r4 shadow high -->
+    <line x1="232" y1="306" x2="936" y2="306" stroke="#131c2b"/>
+    <rect x="232" y="306" width="704" height="46" fill="#1a1224"/>
+    <rect x="232" y="306" width="3" height="46" fill="#ff6b81"/>
+    <rect x="246" y="320" width="46" height="18" rx="4" fill="#1c2140"/><text x="252" y="333" fill="#8b9cff" font-size="9.5">POST</text>
+    <text x="316" y="333" fill="#f2f6ff" font-size="12">/api/v1/internal/reindex</text>
+    <text x="640" y="333" fill="#ff8a9b">28,914</text>
+    <text x="760" y="333" fill="#ff8a9b">412 ms</text>
+    <rect x="840" y="320" width="66" height="18" rx="4" fill="#3a1d24"/><text x="850" y="333" fill="#ff6b81" font-size="9.5">影子 API</text>
+    <!-- r5 -->
+    <line x1="232" y1="352" x2="936" y2="352" stroke="#131c2b"/>
+    <rect x="246" y="366" width="46" height="18" rx="4" fill="#0f2a2a"/><text x="256" y="379" fill="#2ee6c8" font-size="9.5">GET</text>
+    <text x="316" y="379" fill="#dfe8f7" font-size="12">/api/v1/users/{id}/profile</text>
+    <text x="640" y="379" fill="#a9b8d2">8,921</text>
+    <text x="760" y="379" fill="#a9b8d2">15 ms</text>
+    <rect x="840" y="366" width="58" height="18" rx="4" fill="#0f2a2a"/><text x="850" y="379" fill="#2ee6c8" font-size="9.5">已声明</text>
+    <!-- r6 -->
+    <line x1="232" y1="398" x2="936" y2="398" stroke="#131c2b"/>
+    <rect x="246" y="412" width="52" height="18" rx="4" fill="#1c2140"/><text x="252" y="425" fill="#8b9cff" font-size="9.5">PATCH</text>
+    <text x="316" y="425" fill="#dfe8f7" font-size="12">/api/v1/users/{id}/roles</text>
+    <text x="640" y="425" fill="#a9b8d2">412</text>
+    <text x="760" y="425" fill="#ffb84d">86 ms</text>
+    <rect x="840" y="412" width="58" height="18" rx="4" fill="#3a2c15"/><text x="850" y="425" fill="#ffb84d" font-size="9.5">参数漂移</text>
+    <!-- r7 -->
+    <line x1="232" y1="444" x2="936" y2="444" stroke="#131c2b"/>
+    <rect x="246" y="458" width="46" height="18" rx="4" fill="#0f2a2a"/><text x="256" y="471" fill="#2ee6c8" font-size="9.5">GET</text>
+    <text x="316" y="471" fill="#dfe8f7" font-size="12">/api/v1/invoices/{id}/pdf</text>
+    <text x="640" y="471" fill="#5f728c">0</text>
+    <text x="760" y="471" fill="#5f728c">—</text>
+    <rect x="840" y="458" width="58" height="18" rx="4" fill="#3a2c15"/><text x="850" y="471" fill="#ffb84d" font-size="9.5">僵尸接口</text>
+    <!-- r8 -->
+    <line x1="232" y1="490" x2="936" y2="490" stroke="#131c2b"/>
+    <rect x="246" y="504" width="46" height="18" rx="4" fill="#0f2a2a"/><text x="256" y="517" fill="#2ee6c8" font-size="9.5">GET</text>
+    <text x="316" y="517" fill="#dfe8f7" font-size="12">/api/v2/orders/search</text>
+    <text x="640" y="517" fill="#a9b8d2">64,201</text>
+    <text x="760" y="517" fill="#a9b8d2">22 ms</text>
+    <rect x="840" y="504" width="58" height="18" rx="4" fill="#0f2a2a"/><text x="850" y="517" fill="#2ee6c8" font-size="9.5">已声明</text>
+    <!-- r9 -->
+    <line x1="232" y1="536" x2="936" y2="536" stroke="#131c2b"/>
+    <rect x="246" y="550" width="46" height="18" rx="4" fill="#1c2140"/><text x="251" y="563" fill="#8b9cff" font-size="9.5">DELETE</text>
+    <text x="316" y="563" fill="#dfe8f7" font-size="12">/api/v1/carts/{id}</text>
+    <text x="640" y="563" fill="#a9b8d2">1,204</text>
+    <text x="760" y="563" fill="#a9b8d2">31 ms</text>
+    <rect x="840" y="550" width="58" height="18" rx="4" fill="#0f2a2a"/><text x="850" y="563" fill="#2ee6c8" font-size="9.5">已声明</text>
+  </g>
+  <text x="246" y="602" fill="#4d5d75" font-size="10" font-family="monospace">显示 1–9 / 2,148 · 按风险排序</text>
+
+  <!-- bottom chart -->
+  <rect x="224" y="630" width="720" height="140" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <text x="244" y="656" fill="#e9eefb" font-size="12" font-weight="600">接口调用量 · 24h</text>
+  <text x="244" y="672" fill="#5f728c" font-size="10">按 namespace 堆叠</text>
+  <path d="M264,742 L320,730 L376,736 L432,712 L488,720 L544,694 L600,704 L656,682 L712,690 L768,676 L824,686 L880,672 L900,676 L900,752 L264,752 Z" fill="url(#ag)"/>
+  <polyline points="264,742 320,730 376,736 432,712 488,720 544,694 600,704 656,682 712,690 768,676 824,686 880,672 900,676" fill="none" stroke="#7c8cff" stroke-width="1.8"/>
+  <polyline points="264,748 320,744 376,746 432,738 488,740 544,730 600,734 656,726 712,730 768,724 824,728 880,722 900,724" fill="none" stroke="#2ee6c8" stroke-width="1.4" opacity="0.75"/>
+
+  <!-- right summary -->
+  <rect x="960" y="118" width="296" height="300" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <text x="980" y="146" fill="#f2f6ff" font-size="13" font-weight="600">资产覆盖</text>
+  <text x="980" y="164" fill="#5f728c" font-size="10">文档化 2,089 / 观测 2,148</text>
+  <circle cx="1108" cy="248" r="54" fill="none" stroke="#1a2436" stroke-width="14"/>
+  <circle cx="1108" cy="248" r="54" fill="none" stroke="#7c8cff" stroke-width="14" transform="rotate(-90 1108 248)" stroke-dasharray="320 340" stroke-linecap="round"/>
+  <text x="1108" y="244" fill="#f2f6ff" font-size="22" font-weight="600" text-anchor="middle">97.3%</text>
+  <text x="1108" y="262" fill="#5f728c" font-size="9.5" text-anchor="middle" font-family="monospace">DOCUMENTED</text>
+  <g font-size="10.5">
+    <circle cx="988" cy="322" r="3.5" fill="#ff6b81"/><text x="998" y="326" fill="#9fb0c8">影子接口 47 个</text>
+    <circle cx="988" cy="344" r="3.5" fill="#ffb84d"/><text x="998" y="348" fill="#9fb0c8">僵尸接口 12 个</text>
+    <circle cx="988" cy="366" r="3.5" fill="#8b9cff"/><text x="998" y="370" fill="#9fb0c8">参数漂移 6 个</text>
+  </g>
+
+  <rect x="960" y="434" width="296" height="336" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <text x="980" y="462" fill="#f2f6ff" font-size="13" font-weight="600">处置建议</text>
+  <line x1="960" y1="476" x2="1256" y2="476" stroke="#1b2537"/>
+  <rect x="976" y="488" width="264" height="76" rx="7" fill="#1a1224" stroke="#4a2430"/>
+  <text x="990" y="510" fill="#ff8a9b" font-size="11" font-family="monospace">POST /internal/reindex</text>
+  <text x="990" y="530" fill="#a9b8d2" font-size="10.5">无鉴权、可触发全量重建</text>
+  <text x="990" y="550" fill="#5f728c" font-size="9.5">建议：立即下线或加 admin 鉴权</text>
+
+  <rect x="976" y="576" width="264" height="76" rx="7" fill="#0d1523" stroke="#233149"/>
+  <text x="990" y="598" fill="#dfe8f7" font-size="11" font-family="monospace">GET /orders/{id}/items</text>
+  <text x="990" y="618" fill="#a9b8d2" font-size="10.5">未文档化，但调用量 9.6 万/天</text>
+  <text x="990" y="638" fill="#5f728c" font-size="9.5">建议：补文档并确认鉴权逻辑</text>
+
+  <rect x="976" y="664" width="264" height="76" rx="7" fill="#0d1523" stroke="#233149"/>
+  <text x="990" y="686" fill="#dfe8f7" font-size="11" font-family="monospace">GET /invoices/{id}/pdf</text>
+  <text x="990" y="706" fill="#a9b8d2" font-size="10.5">30 天零调用，仍在监听</text>
+  <text x="990" y="726" fill="#5f728c" font-size="9.5">建议：下线，减少暴露面</text>
+</svg>

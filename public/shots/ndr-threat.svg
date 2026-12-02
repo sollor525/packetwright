@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800" font-family="'PingFang SC','Microsoft YaHei','Segoe UI',sans-serif">
+  <rect width="1280" height="800" fill="#070c16"/>
+
+  <rect width="1280" height="46" fill="#0a1120"/>
+  <line x1="0" y1="46" x2="1280" y2="46" stroke="#1b2537"/>
+  <circle cx="20" cy="23" r="5" fill="#ff5f57" opacity="0.8"/>
+  <circle cx="38" cy="23" r="5" fill="#febc2e" opacity="0.8"/>
+  <circle cx="56" cy="23" r="5" fill="#28c840" opacity="0.8"/>
+  <text x="82" y="28" fill="#8fa2bd" font-size="12" font-family="monospace">XFlow NDR · 告警中心 · 172 条未处理</text>
+
+  <rect y="46" width="200" height="754" fill="#080e1a"/>
+  <line x1="200" y1="46" x2="200" y2="800" stroke="#1b2537"/>
+  <rect x="18" y="66" width="26" height="26" rx="7" fill="#0d2b28" stroke="#1e5a52"/>
+  <text x="24" y="85" fill="#2ee6c8" font-size="12" font-weight="bold" font-family="monospace">XF</text>
+  <text x="54" y="84" fill="#e9eefb" font-size="13" font-weight="600">XFlow</text>
+  <text x="54" y="98" fill="#5f728c" font-size="9" font-family="monospace">v2.4.1</text>
+
+  <text x="26" y="143" fill="#8b9bb4" font-size="12.5">流量总览</text>
+  <rect x="10" y="154" width="180" height="32" rx="7" fill="#0d1f22"/>
+  <rect x="10" y="154" width="3" height="32" rx="1.5" fill="#2ee6c8"/>
+  <text x="26" y="175" fill="#2ee6c8" font-size="12.5">告警中心</text>
+  <text x="26" y="213" fill="#8b9bb4" font-size="12.5">威胁狩猎</text>
+  <text x="26" y="245" fill="#8b9bb4" font-size="12.5">资产画像</text>
+  <text x="26" y="277" fill="#8b9bb4" font-size="12.5">PCAP 取证</text>
+  <text x="26" y="309" fill="#8b9bb4" font-size="12.5">规则管理</text>
+  <text x="26" y="341" fill="#8b9bb4" font-size="12.5">采集配置</text>
+  <text x="26" y="373" fill="#8b9bb4" font-size="12.5">系统设置</text>
+
+  <!-- header -->
+  <text x="224" y="86" fill="#f2f6ff" font-size="20" font-weight="600">告警与威胁狩猎</text>
+  <text x="224" y="106" fill="#5f728c" font-size="11.5">按资产重要度排序 · 已合并 3 条同源告警</text>
+
+  <g font-size="11">
+    <rect x="920" y="70" width="62" height="26" rx="6" fill="#3a1d24" stroke="#5c2a33"/>
+    <text x="934" y="87" fill="#ff6b81">高危 3</text>
+    <rect x="990" y="70" width="62" height="26" rx="6" fill="#0c1522" stroke="#233149"/>
+    <text x="1002" y="87" fill="#8b9bb4">中危 27</text>
+    <rect x="1060" y="70" width="62" height="26" rx="6" fill="#0c1522" stroke="#233149"/>
+    <text x="1072" y="87" fill="#8b9bb4">低危 142</text>
+    <rect x="1130" y="70" width="126" height="26" rx="6" fill="#0c1522" stroke="#233149"/>
+    <text x="1146" y="87" fill="#8b9bb4">搜索 src / dst / sid</text>
+  </g>
+
+  <!-- alert list -->
+  <rect x="224" y="118" width="720" height="652" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <line x1="224" y1="120" x2="944" y2="120" stroke="#2ee6c8" stroke-opacity="0.3"/>
+
+  <!-- row 1 selected -->
+  <rect x="232" y="132" width="704" height="96" rx="8" fill="#101d25" stroke="#1e5148"/>
+  <rect x="232" y="132" width="3" height="96" rx="1.5" fill="#ff6b81"/>
+  <text x="252" y="156" fill="#ff6b81" font-size="9.5" font-family="monospace" letter-spacing="1">HIGH · 1000042</text>
+  <text x="252" y="178" fill="#f2f6ff" font-size="13.5" font-weight="600">SMB 横向移动 · 域控异常会话建立</text>
+  <text x="252" y="200" fill="#8b9bb4" font-size="11" font-family="monospace">10.10.3.9 → 10.20.1.4:445 · 06:12:48 → 06:17:00</text>
+  <text x="252" y="218" fill="#5f728c" font-size="10.5">资产：研发部-WIN11-0331 → 财务域控-02（重要性 92）</text>
+  <rect x="812" y="146" width="52" height="19" rx="4" fill="#3a1d24"/>
+  <text x="822" y="159" fill="#ff6b81" font-size="9.5">已确认</text>
+  <text x="874" y="159" fill="#5f728c" font-size="9.5" font-family="monospace">3 关联</text>
+
+  <!-- row 2 -->
+  <rect x="232" y="236" width="704" height="88" rx="8" fill="#0d1523"/>
+  <rect x="232" y="236" width="3" height="88" rx="1.5" fill="#ff6b81"/>
+  <text x="252" y="259" fill="#ff6b81" font-size="9.5" font-family="monospace" letter-spacing="1">HIGH · 3000981</text>
+  <text x="252" y="281" fill="#f2f6ff" font-size="13.5" font-weight="600">可疑 C2 · 已知恶意 JA4 指纹外联</text>
+  <text x="252" y="303" fill="#8b9bb4" font-size="11" font-family="monospace">10.10.12.33 → 45.77.21.9:443 · TLS1.3</text>
+  <rect x="812" y="250" width="52" height="19" rx="4" fill="#3a2c15"/>
+  <text x="822" y="263" fill="#ffb84d" font-size="9.5">待研判</text>
+  <text x="874" y="263" fill="#5f728c" font-size="9.5" font-family="monospace">12 关联</text>
+
+  <!-- row 3 -->
+  <rect x="232" y="332" width="704" height="88" rx="8" fill="#0d1523"/>
+  <rect x="232" y="332" width="3" height="88" rx="1.5" fill="#ff6b81"/>
+  <text x="252" y="355" fill="#ff6b81" font-size="9.5" font-family="monospace" letter-spacing="1">HIGH · 1000087</text>
+  <text x="252" y="377" fill="#f2f6ff" font-size="13.5" font-weight="600">工控协议异常 · Modbus 非法写寄存器</text>
+  <text x="252" y="399" fill="#8b9bb4" font-size="11" font-family="monospace">10.10.7.4 → 10.60.2.11:502 · 27 次</text>
+  <rect x="812" y="346" width="52" height="19" rx="4" fill="#3a2c15"/>
+  <text x="822" y="359" fill="#ffb84d" font-size="9.5">待研判</text>
+  <text x="874" y="359" fill="#5f728c" font-size="9.5" font-family="monospace">1 关联</text>
+
+  <!-- rows 4-6 (dim) -->
+  <g opacity="0.72">
+    <rect x="232" y="428" width="704" height="76" rx="8" fill="#0d1523"/>
+    <rect x="232" y="428" width="3" height="76" rx="1.5" fill="#ffb84d"/>
+    <text x="252" y="449" fill="#ffb84d" font-size="9.5" font-family="monospace" letter-spacing="1">MEDIUM · 2001455</text>
+    <text x="252" y="470" fill="#dfe8f7" font-size="13" font-weight="600">DNS 隧道特征 · 超长子域查询</text>
+    <text x="252" y="490" fill="#8b9bb4" font-size="11" font-family="monospace">10.10.3.77 → 10.0.0.53:53 · 3,204 次/5min</text>
+
+    <rect x="232" y="512" width="704" height="76" rx="8" fill="#0d1523"/>
+    <rect x="232" y="512" width="3" height="76" rx="1.5" fill="#ffb84d"/>
+    <text x="252" y="533" fill="#ffb84d" font-size="9.5" font-family="monospace" letter-spacing="1">MEDIUM · 2001901</text>
+    <text x="252" y="554" fill="#dfe8f7" font-size="13" font-weight="600">端口扫描 · 单源 512 个目的端口</text>
+    <text x="252" y="574" fill="#8b9bb4" font-size="11" font-family="monospace">10.10.9.21 → 10.20.0.0/16 · SYN</text>
+
+    <rect x="232" y="596" width="704" height="76" rx="8" fill="#0d1523"/>
+    <rect x="232" y="596" width="3" height="76" rx="1.5" fill="#4a6485"/>
+    <text x="252" y="617" fill="#8b9bb4" font-size="9.5" font-family="monospace" letter-spacing="1">LOW · 2002310</text>
+    <text x="252" y="638" fill="#dfe8f7" font-size="13" font-weight="600">异常 User-Agent · 疑似自动化脚本</text>
+    <text x="252" y="658" fill="#8b9bb4" font-size="11" font-family="monospace">10.10.4.88 → 10.30.7.18:443 · curl/7.81</text>
+
+    <rect x="232" y="680" width="704" height="76" rx="8" fill="#0d1523"/>
+    <rect x="232" y="680" width="3" height="76" rx="1.5" fill="#4a6485"/>
+    <text x="252" y="701" fill="#8b9bb4" font-size="9.5" font-family="monospace" letter-spacing="1">LOW · 2002877</text>
+    <text x="252" y="722" fill="#dfe8f7" font-size="13" font-weight="600">TLS 证书即将过期 · 剩余 7 天</text>
+    <text x="252" y="742" fill="#8b9bb4" font-size="11" font-family="monospace">10.30.7.18:443 · CN=*.corp.internal</text>
+  </g>
+
+  <!-- detail panel -->
+  <rect x="960" y="118" width="296" height="652" rx="10" fill="#0b1322" stroke="#1b2537"/>
+  <text x="980" y="146" fill="#f2f6ff" font-size="13" font-weight="600">告警详情</text>
+  <text x="980" y="164" fill="#5f728c" font-size="10" font-family="monospace">sid 1000042 · rev 3</text>
+
+  <line x1="960" y1="180" x2="1256" y2="180" stroke="#1b2537"/>
+  <text x="980" y="204" fill="#64748b" font-size="9.5" font-family="monospace" letter-spacing="1">判定依据</text>
+  <g font-size="11" fill="#a9b8d2">
+    <circle cx="984" cy="222" r="2.5" fill="#2ee6c8"/><text x="994" y="226">SMB2 树连接 47 个共享</text>
+    <circle cx="984" cy="244" r="2.5" fill="#2ee6c8"/><text x="994" y="248">NTLM 认证失败 12 次</text>
+    <circle cx="984" cy="266" r="2.5" fill="#2ee6c8"/><text x="994" y="270">目标为域控角色（+35 分）</text>
+    <circle cx="984" cy="288" r="2.5" fill="#ffb84d"/><text x="994" y="292">源主机安装 PsExec 残留</text>
+  </g>
+
+  <line x1="960" y1="308" x2="1256" y2="308" stroke="#1b2537"/>
+  <text x="980" y="332" fill="#64748b" font-size="9.5" font-family="monospace" letter-spacing="1">ATT&amp;CK / 攻击链</text>
+
+  <line x1="988" y1="352" x2="988" y2="452" stroke="#233149"/>
+  <g>
+    <circle cx="988" cy="358" r="4" fill="#2ee6c8"/><text x="1002" y="362" fill="#dfe8f7" font-size="11">侦察 · T1046 端口扫描</text>
+    <text x="1002" y="376" fill="#5f728c" font-size="9.5" font-family="monospace">05:41:02</text>
+    <circle cx="988" cy="398" r="4" fill="#2ee6c8"/><text x="1002" y="402" fill="#dfe8f7" font-size="11">凭证访问 · T1110 爆破</text>
+    <text x="1002" y="416" fill="#5f728c" font-size="9.5" font-family="monospace">06:03:18</text>
+    <circle cx="988" cy="438" r="4" fill="#ff6b81"/><text x="1002" y="442" fill="#ff8a9b" font-size="11">横向移动 · T1021.002</text>
+    <text x="1002" y="456" fill="#5f728c" font-size="9.5" font-family="monospace">06:12:48 ← 当前</text>
+  </g>
+
+  <line x1="960" y1="478" x2="1256" y2="478" stroke="#1b2537"/>
+  <text x="980" y="502" fill="#64748b" font-size="9.5" font-family="monospace" letter-spacing="1">PCAP 切片</text>
+  <rect x="980" y="514" width="256" height="46" rx="7" fill="#0a1a1c" stroke="#1e5148"/>
+  <text x="994" y="534" fill="#2ee6c8" font-size="11" font-family="monospace">pcap_1000042_061248.pcap</text>
+  <text x="994" y="550" fill="#5f728c" font-size="9.5" font-family="monospace">1.2 MB · 前 30s + 后 5s</text>
+
+  <rect x="980" y="574" width="120" height="30" rx="7" fill="#2ee6c8"/>
+  <text x="1002" y="594" fill="#04120f" font-size="11.5" font-weight="600">下载取证包</text>
+  <rect x="1110" y="574" width="126" height="30" rx="7" fill="#0c1522" stroke="#233149"/>
+  <text x="1130" y="594" fill="#8b9bb4" font-size="11.5">发送到 SOAR</text>
+
+  <line x1="960" y1="624" x2="1256" y2="624" stroke="#1b2537"/>
+  <text x="980" y="648" fill="#64748b" font-size="9.5" font-family="monospace" letter-spacing="1">处置</text>
+  <rect x="980" y="660" width="256" height="30" rx="7" fill="#0c1522" stroke="#233149"/>
+  <text x="994" y="680" fill="#8b9bb4" font-size="11.5">阻断该源 IP（Inline 下发）</text>
+  <rect x="980" y="698" width="256" height="30" rx="7" fill="#0c1522" stroke="#233149"/>
+  <text x="994" y="718" fill="#8b9bb4" font-size="11.5">标记为误报并抑制 7 天</text>
+  <text x="980" y="748" fill="#4d5d75" font-size="9.5">操作会记录审计日志</text>
+</svg>

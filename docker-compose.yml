@@ -1,0 +1,17 @@
+services:
+  site:
+    build: .
+    image: zero-day-lab:latest
+    container_name: zero-day-lab
+    restart: unless-stopped
+    # 只监听本机，由 Nginx 对外提供 80/443
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - .env
+    environment:
+      # 覆盖 .env 里的相对路径，指到挂载卷上，容器重建数据不丢
+      DATABASE_URL: "file:/app/data/site.db"
+      NODE_ENV: "production"
+    volumes:
+      - ./data:/app/data
