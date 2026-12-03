@@ -1,4 +1,4 @@
-# /etc/nginx/conf.d/zero-day-lab.conf
+# /etc/nginx/conf.d/packetwright.conf
 # 用法：改掉 server_name，放到 /etc/nginx/conf.d/，nginx -t 后 systemctl reload nginx
 # 首次签发证书：certbot --nginx -d example.com
 

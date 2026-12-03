@@ -207,6 +207,20 @@ docker tag  docker.m.daocloud.io/library/node:20-bookworm-slim node:20-bookworm-
 docker compose up -d --build
 ```
 
+### 方案 D：Oracle Cloud ARM 实例（Ampere A1，2 核 12G）
+
+思路同方案 B（Docker Compose + 宿主机 Nginx），差别在于 Oracle 是 ARM 架构、且有两层防火墙。完整步骤见 **[deploy/oracle-arm/README.md](deploy/oracle-arm/README.md)**，要点三条：
+
+1. **必须在实例上原生构建**，不要用 x86 机器构建好再搬过去（Prisma 引擎与 Node 原生模块架构不匹配）。
+2. **两层防火墙都要开**：VCN 安全列表放行 TCP 80/443；机器内 Ubuntu 用 `iptables -I INPUT 1 ...`，Oracle Linux 用 `firewalld`。
+3. 宿主机准备交给 `deploy/oracle-arm/setup.sh`：装 Docker/Nginx、放行端口、生成随机 `.env`。
+
+```bash
+sudo git clone https://github.com/sollor525/packetwright.git /opt/packetwright
+cd /opt/packetwright && sudo bash deploy/oracle-arm/setup.sh
+sudo docker compose up -d --build && sudo docker compose logs -f
+```
+
 ### 方案 C：Vercel / Serverless
 
 Next.js 本身可以直接部署，但**当前用的是 SQLite 文件库，Vercel 的文件系统是只读+临时的，必须换库**：
