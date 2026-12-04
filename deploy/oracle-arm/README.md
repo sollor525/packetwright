@@ -83,14 +83,7 @@ sudo docker compose up -d --build
 sudo docker compose logs -f
 ```
 
-首次启动的日志会依次出现：
-
-```
-[boot] 初始化数据库: /app/data/site.db
-...
-[boot] 复用已有数据库: /app/data/site.db      # 这是第二次启动的样子
-▲ Next.js 15.x  - Local: http://0.0.0.0:3000
-```
+空库首次启动会建立六份可编辑的产品草稿，已有内容时会跳过初始化。
 
 确认本机能通：
 
@@ -115,7 +108,7 @@ sudo nginx -t && sudo systemctl reload nginx
 配置里两项不能删：
 
 - `proxy_set_header X-Forwarded-Proto $scheme;` —— 后台登录 cookie 是否带 `secure` 靠这个头判断，删了会导致 HTTPS 下登录异常。
-- `client_max_body_size 20m;` —— 导入 HTML 报告时请求体可能到 12 MB。
+- `client_max_body_size 70m;` —— 图文资料包允许 64 MiB 加表单开销；整库上传单独采用流式接收。
 
 ## 6. 域名与 HTTPS
 
@@ -171,32 +164,7 @@ sudo docker compose up -d --build
 
 ## 9. 备份
 
-SQLite 是单文件，备份就是复制文件。运行中直接 `cp` 可能撞上写入，所以先停再拷：
-
-`/opt/packetwright/backup.sh`：
-
-```bash
-#!/usr/bin/env bash
-set -e
-cd /opt/packetwright
-mkdir -p backups
-docker compose stop site >/dev/null
-cp data/site.db "backups/site-$(date +%F-%H%M).db"
-docker compose start site >/dev/null
-# 只留最近 14 份
-ls -1t backups/site-*.db | tail -n +15 | xargs -r rm -f
-```
-
-```bash
-chmod +x /opt/packetwright/backup.sh
-sudo crontab -e
-# 每天 3:20 备份（写进 root 的定时任务，脚本里就不用 sudo 了）
-20 3 * * * /opt/packetwright/backup.sh >> /var/log/packetwright-backup.log 2>&1
-```
-
-脚本里的 `docker compose` 没加 `sudo`，所以定时任务要挂在 root 下。`data/site.db` 由容器以 root 身份创建，普通用户直接 `cp` 会权限不足——这也是挂 root 定时任务更省事的原因。
-
-恢复：`sudo docker compose stop site && sudo cp backups/site-2026-12-03-0320.db data/site.db && sudo docker compose start site`。
+在后台「备份与导出」手动创建、下载或检查整站备份，也可以开启定时备份。容器默认将副本写入宿主机 data/backups。迁移时在同数据结构版本的新实例上登录后台，上传备份、核对各类内容的数量，再确认恢复。详细步骤见[主站维护说明](../../README.md#六备份恢复与资料导出)。
 
 ## 10. 排错对照表
 

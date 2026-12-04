@@ -1,204 +1,189 @@
+import EditorForm from "@/components/admin/editor-form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Doc } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { draftView, editGallery, type Gallery } from "@/lib/library/pages";
 import ProductForm from "@/components/admin/product-form";
-import AdminNotice from "@/components/admin/notice";
+import History from "@/components/admin/history";
 import { Card, Field, Input, Select, Textarea } from "@/components/admin/ui";
-import { addShot, deleteDoc, deleteShot, saveDoc } from "@/app/admin/actions";
-
+import TrashButton from "@/components/admin/trash-button";
+import { addShot, deleteShot, saveDoc } from "@/app/admin/actions";
 export const dynamic = "force-dynamic";
 
-export default async function EditProductPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; err?: string }>;
-}) {
-  const { id } = await params;
-  const sp = await searchParams;
-  const product = await prisma.product.findUnique({
-    where: { id },
-    include: {
-      docs: { orderBy: { sort: "asc" } },
-      shots: { orderBy: { sort: "asc" } },
-    },
-  });
-  if (!product) notFound();
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin" className="text-[12px] text-[#64748b] hover:text-brand">
-          ← 概览
-        </Link>
-        <span className="text-[#2a3648]">/</span>
-        <h1 className="text-[20px] font-semibold text-fg">{product.name}</h1>
-        <span className="tag">/{product.slug}</span>
-        <Link
-          href={`/products/${product.slug}`}
-          target="_blank"
-          className="ml-auto text-[12px] text-[#64748b] hover:text-brand"
+/** 产品所属手册使用独立的草稿、发布和历史；既有网址在再次导入时保持稳定。 */
+function DocForm({ productId, current }: { productId: string; current?: Doc }) {
+    const d = current && draftView(current);
+    return (
+        <EditorForm
+            save={saveDoc}
+            version={d?.editVersion}
+            label={d ? d.title + "编辑" : "新建手册"}
+            className="my-4 space-y-3"
         >
-          前台预览 ↗
-        </Link>
-      </div>
-
-      <AdminNotice saved={sp?.saved} err={sp?.err} />
-
-      <ProductForm product={product} />
-
-      {/* 手册 */}
-      <Card
-        id="docs"
-        title={`手册与文档 · ${product.docs.length}`}
-        desc="Markdown 正文，前台在 /products/{slug}/docs/{docSlug} 展示"
-      >
-        <div className="space-y-3">
-          {product.docs.map((doc) => (
-            <details key={doc.id} className="group rounded-lg border border-line bg-[#080e19]">
-              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3">
-                <span className="mono text-[10px] text-[#42536b]">DOC</span>
-                <span className="text-[13px] text-fg">{doc.title}</span>
-                <span className="tag">{doc.kind}</span>
-                <span className="mono ml-auto text-[10.5px] text-[#42536b]">
-                  /{doc.slug} · {doc.content.length} 字符
-                </span>
-              </summary>
-
-              <div className="border-t border-line p-4">
-                <form action={saveDoc} className="space-y-3">
-                  <input type="hidden" name="docId" value={doc.id} />
-                  <input type="hidden" name="productId" value={product.id} />
-                  <div className="grid gap-3 sm:grid-cols-4">
-                    <Field label="标题">
-                      <Input name="title" defaultValue={doc.title} required />
-                    </Field>
-                    <Field label="类型">
-                      <Select name="kind" defaultValue={doc.kind}>
-                        <option>快速开始</option>
-                        <option>使用手册</option>
-                        <option>部署手册</option>
-                        <option>配置参考</option>
-                        <option>API 参考</option>
-                      </Select>
-                    </Field>
-                    <Field label="URL slug">
-                      <Input name="docSlug" defaultValue={doc.slug} required />
-                    </Field>
-                    <Field label="排序">
-                      <Input type="number" name="sort" defaultValue={doc.sort} />
-                    </Field>
-                  </div>
-                  <Field label="正文 (Markdown)">
-                    <Textarea
-                      name="content"
-                      rows={14}
-                      defaultValue={doc.content}
-                      className="mono !text-[12px]"
-                    />
-                  </Field>
-                  <button type="submit" className="btn btn-primary !h-9 !px-4 !text-[12px]">
-                    保存此文档
-                  </button>
-                </form>
-
-                <form action={deleteDoc} className="mt-3 border-t border-line pt-3">
-                  <input type="hidden" name="docId" value={doc.id} />
-                  <input type="hidden" name="productId" value={product.id} />
-                  <button
-                    type="submit"
-                    className="text-[11.5px] text-[#ff8a9b] hover:underline"
-                  >
-                    删除这篇文档
-                  </button>
-                </form>
-              </div>
-            </details>
-          ))}
-
-          <details className="rounded-lg border border-dashed border-line-2 bg-[#080e19]">
-            <summary className="cursor-pointer list-none px-4 py-3 text-[12.5px] text-brand">
-              + 新增文档
-            </summary>
-            <form action={saveDoc} className="space-y-3 border-t border-line p-4">
-              <input type="hidden" name="productId" value={product.id} />
-              <div className="grid gap-3 sm:grid-cols-4">
+            <input type="hidden" name="productId" value={productId} />
+            {d && <input type="hidden" name="docId" value={d.id} />}
+            <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="标题">
-                  <Input name="title" placeholder="快速开始" required />
+                    <Input name="title" required defaultValue={d?.title} />
+                </Field>
+                <Field label="固定网址段">
+                    <Input name="docSlug" readOnly={!!d} required defaultValue={d?.slug} />
                 </Field>
                 <Field label="类型">
-                  <Select name="kind" defaultValue="快速开始">
-                    <option>快速开始</option>
-                    <option>使用手册</option>
-                    <option>部署手册</option>
-                    <option>配置参考</option>
-                    <option>API 参考</option>
-                  </Select>
-                </Field>
-                <Field label="URL slug">
-                  <Input name="docSlug" placeholder="quickstart" required />
+                    <Input name="kind" defaultValue={d?.kind || "使用手册"} />
                 </Field>
                 <Field label="排序">
-                  <Input type="number" name="sort" defaultValue={product.docs.length + 1} />
+                    <Input name="sort" type="number" defaultValue={d?.sort || 0} />
                 </Field>
-              </div>
-              <Field label="正文 (Markdown)">
-                <Textarea name="content" rows={10} className="mono !text-[12px]" placeholder={"## 安装\n\n```bash\n..."} />
-              </Field>
-              <button type="submit" className="btn btn-primary !h-9 !px-4 !text-[12px]">
-                创建文档
-              </button>
-            </form>
-          </details>
-        </div>
-      </Card>
-
-      {/* 截图 */}
-      <Card
-        id="shots"
-        title={`界面截图 · ${product.shots.length}`}
-        desc="支持本地路径（/shots/xx.svg）或外链 URL"
-      >
-        <div className="grid gap-3 sm:grid-cols-2">
-          {product.shots.map((shot) => (
-            <div key={shot.id} className="overflow-hidden rounded-lg border border-line bg-[#080e19]">
-              <img src={shot.imageUrl} alt={shot.title} className="aspect-[16/10] w-full object-cover object-top" />
-              <div className="flex items-start gap-2 p-3">
-                <div className="min-w-0 flex-1">
-                  <div className="text-[12.5px] text-fg">{shot.title}</div>
-                  <div className="mono mt-0.5 truncate text-[10px] text-[#42536b]">{shot.imageUrl}</div>
-                </div>
-                <form action={deleteShot}>
-                  <input type="hidden" name="shotId" value={shot.id} />
-                  <input type="hidden" name="productId" value={product.id} />
-                  <button type="submit" className="text-[11px] text-[#ff8a9b] hover:underline">
-                    删除
-                  </button>
-                </form>
-              </div>
+                <Field label="正文格式">
+                    <Select name="contentFormat" defaultValue={d?.contentFormat || "markdown"}>
+                        <option value="markdown">Markdown</option>
+                        <option value="html">HTML</option>
+                    </Select>
+                </Field>
             </div>
-          ))}
-        </div>
+            <Field label="手册正文">
+                <Textarea name="content" rows={10} defaultValue={d?.content} />
+            </Field>
+            <button className="btn mr-3" type="submit">
+                保存手册草稿
+            </button>
+            <button className="btn btn-primary" name="intent" value="publish">
+                发布手册
+            </button>
+        </EditorForm>
+    );
+}
 
-        <form action={addShot} className="mt-4 space-y-3 rounded-lg border border-dashed border-line-2 p-4">
-          <input type="hidden" name="productId" value={product.id} />
-          <div className="grid gap-3 sm:grid-cols-4">
-            <Field label="标题">
-              <Input name="title" placeholder="流量总览" required />
+/** 上传图片或填写网址，更新说明时允许保留原图。 */
+function ShotForm({
+    productId,
+    shot,
+    version,
+}: {
+    productId: string;
+    shot?: Gallery[number];
+    version: string;
+}) {
+    return (
+        <EditorForm
+            save={addShot}
+            version={version}
+            label={shot ? "编辑截图" : "新增截图"}
+            className="my-4 grid gap-3 sm:grid-cols-2"
+        >
+            <input type="hidden" name="productId" value={productId} />
+            {shot && <input type="hidden" name="shotId" value={shot.id} />}
+            <Field label="图片标题">
+                <Input name="title" defaultValue={shot?.title} />
+            </Field>
+            <Field label="看图说明">
+                <Input name="caption" defaultValue={shot?.caption} />
+            </Field>
+            <Field label="选择图片文件">
+                <Input name="image" type="file" accept="image/*" />
             </Field>
             <Field label="图片地址">
-              <Input name="imageUrl" placeholder="/shots/xxx.svg" required />
+                <Input name="imageUrl" defaultValue={shot?.imageUrl} />
             </Field>
-            <Field label="说明" className="sm:col-span-2">
-              <Input name="caption" placeholder="一句话描述这张界面在做什么" />
+            <Field label="图片排序">
+                <Input name="sort" type="number" defaultValue={shot?.sort ?? 99} />
             </Field>
-          </div>
-          <button type="submit" className="rounded-lg border border-line-2 px-4 py-2 text-[12px] text-dim hover:text-fg">
-            添加截图
-          </button>
-        </form>
-      </Card>
-    </div>
-  );
+            <div>
+                <button className="btn">保存截图</button>
+            </div>
+        </EditorForm>
+    );
+}
+
+/** 同一产品入口管理介绍、手册和截图，并提供已保存草稿的私有预览。 */
+export default async function EditProduct({
+    params,
+    searchParams,
+}: {
+    params: Promise<{ id: string }>;
+    searchParams: Promise<{ saved?: string; error?: string }>;
+}) {
+    const [{ id }, sp] = await Promise.all([params, searchParams]);
+    const product = await prisma.product.findUnique({
+        where: { id, deletedAt: null },
+        include: {
+            docs: { where: { deletedAt: null }, orderBy: { sort: "asc" } },
+            shots: { orderBy: { sort: "asc" } },
+        },
+    });
+    if (!product) notFound();
+    const draft = draftView(product);
+    const shots = editGallery(product, product.shots);
+    const preview = "/admin/preview/products/" + product.slug;
+    return (
+        <div className="space-y-5">
+            <Link className="text-brand" href="/admin">
+                ← 内容概览
+            </Link>
+            <h1 className="text-2xl">{draft.name}</h1>
+            <div className="flex flex-wrap gap-3">
+                <Link className="btn" href={preview}>
+                    预览产品草稿
+                </Link>
+                <Link
+                    className="btn"
+                    href={"/admin/posts/import?product=" + encodeURIComponent(product.slug)}
+                >
+                    导入介绍或手册
+                </Link>
+            </div>
+            {sp.saved && <p role="status">已保存。</p>}
+            {sp.error && <p role="alert">{sp.error}</p>}
+            <ProductForm product={draft} />
+            <History
+                kind="product"
+                id={product.id}
+                published={product.published}
+                version={product.editVersion}
+            />
+            <Card id="docs" title="产品手册">
+                {product.docs.map((d) => (
+                    <details key={d.id} className="my-3 border-b border-line pb-3">
+                        <summary>
+                            {draftView(d).title} · {d.published ? "已发布" : "草稿"}
+                        </summary>
+                        <Link className="text-brand" href={preview + "/docs/" + d.slug}>
+                            预览手册草稿
+                        </Link>
+                        <DocForm productId={id} current={d} />
+                        <History kind="doc" id={d.id} published={d.published} version={d.editVersion} />
+                        <TrashButton kind="doc" id={d.id} version={d.editVersion} />
+                    </details>
+                ))}
+                <details>
+                    <summary>新增手册</summary>
+                    <DocForm productId={id} />
+                </details>
+            </Card>
+            <Card id="shots" title="产品截图">
+                {shots.map((shot) => (
+                    <details key={shot.id}>
+                        <summary>{shot.title}</summary>
+                        <ShotForm version={product.editVersion} productId={id} shot={shot} />
+                        <EditorForm
+                            save={deleteShot}
+                            version={product.editVersion}
+                            label="移除该截图"
+                            className="my-2"
+                        >
+                            <input type="hidden" name="shotId" value={shot.id} />
+                            <input type="hidden" name="productId" value={id} />
+                            <button className="text-red-300">删除截图</button>
+                        </EditorForm>
+                    </details>
+                ))}
+                <details>
+                    <summary>添加截图</summary>
+                    <ShotForm version={product.editVersion} productId={id} />
+                </details>
+            </Card>
+        </div>
+    );
 }

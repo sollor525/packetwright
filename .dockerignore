@@ -12,3 +12,9 @@ prisma/dev.db-journal
 README.md
 Dockerfile
 docker-compose.yml
+
+# 站点内容和备份不进入镜像构建上下文。
+data/
+**/backups/
+**/*.db
+**/*.db-*

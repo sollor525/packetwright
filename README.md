@@ -1,20 +1,16 @@
 # Packetwright · 个人主站
 
-个人开发者主站：发布自研安全产品（NDR / API 安全监测 / IPS）、产品手册、界面截图、demo 链接，以及技术博客（支持导入 WorkBuddy 导出的 Markdown / HTML 文档）。
+面向非技术读者的网络安全产品介绍站。作者可以在后台编辑产品、手册和博客，成组导入带图的 Markdown / HTML，发布或回退版本，导出离线资料，并备份、恢复整个站点。
 
 - **框架**：Next.js 15（App Router）+ React 19 + TypeScript
 - **样式**：Tailwind CSS v4（设计变量集中在 `src/app/globals.css`）
-- **数据**：Prisma 6 + SQLite（本地单文件，零运维）
-- **写操作**：Server Actions，无独立后端服务
+- **数据**：Prisma 6 + SQLite（正文、本站图片及版本历史共用一个数据库）
+- **写操作**：Server Actions 和 Next.js Route Handlers，共用后台登录会话
 - **鉴权**：HMAC 签名 cookie，后台单口令登录
 
 ---
 
-## 一、代码在哪
-
-```
-C:\Users\alan\WorkBuddy\spaces\2026_11_22_00-11-14
-```
+## 一、项目目录
 
 关键目录：
 
@@ -26,12 +22,12 @@ C:\Users\alan\WorkBuddy\spaces\2026_11_22_00-11-14
 │   ├─ blog/                    博客列表、文章页
 │   └─ about/                   关于
 ├─ src/app/admin/               后台：登录 + 概览 + 产品/文章 CRUD + 文档导入
-│   └─ actions.ts               所有写操作（Server Actions）
+│   └─ actions.ts               编辑、发布和回退（Server Actions）
 ├─ src/components/              站点组件、Markdown 渲染、导入的 HTML 渲染
 ├─ src/lib/                     数据库、鉴权、工具函数、文档解析（doc-import.ts）
-├─ prisma/schema.prisma         数据模型：Product / Doc / Screenshot / Post
-├─ prisma/seed.ts               初始内容（3 个产品 + 5 篇博客）
-├─ content/*.md                 长文正文源文件（种子数据引用）
+├─ prisma/schema.prisma         产品、手册、文章、图片、修订与备份设置
+├─ prisma/seed.ts               空库初始化六份产品草稿
+├─ content/*.md                 早期版本的示例稿源
 ├─ public/shots/*.svg           产品界面示意图
 ├─ deploy/                      Nginx 配置样例、容器入口脚本
 ├─ Dockerfile / docker-compose.yml
@@ -45,18 +41,17 @@ C:\Users\alan\WorkBuddy\spaces\2026_11_22_00-11-14
 环境要求：Node.js ≥ 20，npm ≥ 10。
 
 ```bash
-cd C:/Users/alan/WorkBuddy/spaces/2026_11_22_00-11-14
-
-npm install                # 首次
-cp .env.example .env       # Windows 用 copy .env.example .env
+npm ci                     # 安装锁定版本的依赖
+cp .env.example .env       # Windows 用 copy .env.example .env，再设置后台口令和签名密钥
 npm run db:push            # 建表（生成 prisma/dev.db）
-npm run db:seed            # 灌初始内容，只需一次
+npm run db:seed            # 空库建立六份产品草稿，已有内容则跳过
 npm run dev                # http://localhost:3000
 ```
 
 - 前台：http://localhost:3000
-- 后台：http://localhost:3000/admin （开发环境口令 `admin123`）
-- 改数据结构后：`npm run db:push` 再 `npm run db:seed`（种子脚本会清空同名 slug 后重建，博客若含你手动导入的文章请注意）
+- 后台：http://localhost:3000/admin （使用 .env 中设置的 ADMIN_PASSWORD）
+- 生产模式（含 Windows 双击启动）需要替换模板中的 `ADMIN_PASSWORD` 和 `SESSION_SECRET`。签名密钥至少 32 字节，可用 `openssl rand -hex 32` 生成。保存后重启服务即可登录。
+- 升级已有站点前先备份，再运行 `npm run db:push` 同步结构并重新构建。旧产品及手册保留原网址和公开状态。要添加六款产品中缺少的草稿，可在「备份与导出」选择「补入缺少的产品草稿」。
 - 看数据：`npm run db:studio`
 
 生产模式自测：
@@ -78,7 +73,7 @@ npm run build && npm start   # 同样 3000 端口
 
 Node 版和容器版都占 3000 端口，二选一：切 Docker 前先 `stop.bat`，切回来先 `docker compose down`。
 
-`start-site.bat` 会自动判断：依赖没装就 `npm ci`，没有 `.env` 就从模板复制，没有数据库就建表+灌种子，没有构建产物就 `npm run build`，然后以生产模式监听 3000 端口。
+`start-site.bat` 会自动判断：依赖没装就 `npm ci`，没有 `.env` 就从模板复制，同步数据库结构并仅向空库写草稿，没有构建产物就 `npm run build`，然后以生产模式监听 3000 端口。
 
 访问地址：
 
@@ -186,8 +181,8 @@ Windows 下不想敲命令：双击 `deploy/local/docker-up.bat`，它先检查�
 
 要点：
 
-- 数据落在宿主机 `./data/site.db`。`docker compose up --build` 重建容器不会丢，`docker compose down` 也不会，只有 `docker compose down -v` 才删。
-- 首次启动日志出现 `[boot] 初始化数据库`，之后是 `[boot] 复用已有数据库`。
+- 数据落在宿主机 `./data/site.db`。`docker compose up --build` 重建容器不会丢，`docker compose down` 也不会，宿主机目录也保存定时备份。
+- 启动时会报告已建立六份草稿，或报告已有内容并跳过初始化。
 - 端口默认只绑 `127.0.0.1:3000`（前面挂 Nginx）；要让手机/同事直连，把 `docker-compose.yml` 里改成 `"3000:3000"`。
 - 常用命令：
 
@@ -195,7 +190,7 @@ Windows 下不想敲命令：双击 `deploy/local/docker-up.bat`，它先检查�
 docker compose ps                      # 状态
 docker compose logs -f --tail 50       # 日志
 docker compose restart                 # 重启
-docker compose exec site npx tsx prisma/seed.ts   # 重新灌种子
+docker compose exec site npx tsx prisma/seed.ts   # 检查空库初始草稿
 docker compose down                    # 停止（保留数据）
 ```
 
@@ -221,40 +216,25 @@ cd /opt/packetwright && sudo bash deploy/oracle-arm/setup.sh
 sudo docker compose up -d --build && sudo docker compose logs -f
 ```
 
-### 方案 C：Vercel / Serverless
+### 运行环境
 
-Next.js 本身可以直接部署，但**当前用的是 SQLite 文件库，Vercel 的文件系统是只读+临时的，必须换库**：
-
-1. `prisma/schema.prisma` 里 `provider = "sqlite"` 改成 `"postgresql"`（Vercel Postgres / Neon / Supabase 均可），`DATABASE_URL` 换成连接串（建议带 `?sslmode=require&pgbouncer=true`）。
-2. `npm run db:push` 换成在 CI 或本地对远程库执行一次；后续建议改用 `prisma migrate deploy`。
-3. 后台导入的图片若用相对路径会失效——目前只支持 base64 内嵌或外链图片。
-4. 环境变量在 Vercel 控制台配置，别提交 `.env`。
-
-代码本身无需改动即可在 Vercel 运行（所有页面都是 `force-dynamic`，不会在构建期访问数据库）。
+整站快照使用 SQLite，定时备份由常驻的 Node 进程每分钟检查一次。部署时需要可持久写入的数据库及备份目录，容器配置已将两者放入同一个挂载目录。
 
 ---
 
 ## 四、后台怎么发内容
 
-入口 `http://localhost:3000/admin`，口令取 `.env` 里的 `ADMIN_PASSWORD`（初始值 `admin123`）。登录有效期 12 小时，过期会自动回登录页并提示。
+打开后台 /admin。新站预置 VPP-IPS、NTA Probe、NDR-NG、vpn-detect、VPP 企业出口安全网关和 NSM 六份草稿。在产品编辑页选择「预览产品草稿」即可检查文案、配图及手册。选择「发布产品」后访客才能看到该产品。手册另有发布按钮，所属产品也须已公开。
 
-**发产品**：侧栏「新建产品」→ 填名称与 slug（slug 就是 URL，如 `xflow-ndr`）→ 保存。保存后同一页往下依次是「手册」和「界面截图」两个区块，都在这个页面里加。
+### 导入图文
 
-**发文章（手写）**：侧栏「新建文章」→ 标题、slug、标签、摘要、正文。正文格式可选 Markdown 或 HTML，Markdown 支持表格、代码块、引用。
+1. 从某个产品的编辑页进入「导入介绍或手册」，或从后台进入「导入文档」写博客。
+2. 选择 Markdown、HTML、粘贴正文，或选择包含原始目录结构的文件夹。也可以上传 ZIP、TAR、TAR.GZ 或 TGZ。每包最多 1500 个文件，单文件最多 16 MiB，展开的文件合计最多 64 MiB。资料包中的文件用 UTF-8 编码。
+3. 在清单中选出用作产品介绍、手册或文章的文件。每个产品同一批只选一篇作介绍，可勾选「跳过」。普通文件和粘贴正文默认新建，重名时会另取网址。文件夹保留所选根目录以内的路径。要修订原稿，在「保存目标」里选出要更新的页面。带有本站清单的资料包会显示其原有目标。
+4. 随包或内嵌的 PNG、JPEG、GIF、WebP、AVIF、SVG 图片由本站保存。外链图片可以保留原网址，也可逐张勾选保存公网 HTTP(S) 副本。保留外链的图片仍依赖原站。SVG 导入保留静态绘图。HTML 会收录同包直接引用的 CSS 样式表及其配图，外部样式表会在预览中提示。
+5. 修改用途后「重新核对清单」，确认目标后「保存所选草稿」。预览会逐篇列出缺少的图片、页面、章节及同名来源。作者可以先保存草稿再补齐。核对后如果目标页面已更新或引用的章节消失，系统会要求重新核对。发布时保留固定网址，并把原公开内容收进「发布与历史版本」。
 
-**发文章（直接上传文档）**：侧栏「导入文档」，也就是 `/admin/posts/import`。
-
-- 拖入 `.md` / `.markdown` / `.mdx` / `.html` / `.htm` / `.txt`，一次最多 12 篇，单篇 ≤ 3.5 MB
-- 也可以点「或者直接粘贴」，把内容贴进去再选格式
-- 每个文件自动解析标题、标签、摘要、阅读时长，slug 默认取文件名（如 `afxdp-retro.html` → `/blog/afxdp-retro`）
-- 解析结果可以逐项改，点「预览」能在原地看渲染效果
-- 不勾「导入后立即发布」就存草稿；导入后仍可在编辑器里继续改
-- HTML 文档会抽出正文与内联样式，样式被限制在正文容器内；`<script>`、`<iframe>`、`on*` 事件、外链样式都会被清掉
-- 遇到同名 slug 会自动加 `-2`、`-3` 后缀，不会覆盖已有文章
-
-**发产品手册**：产品编辑页 → 手册区块 → 标题、slug、正文（Markdown）→ 添加。同一产品下手册 slug 不能重复。
-
-两个常见卡点：slug 重复会提示「这个 slug 已经被占用了」；文档里的图片若是相对路径会 404，因为 WorkBuddy 导出的 HTML 通常已把图片转成 base64 内嵌，没转的话请把图片放进 `public/` 并把 `src` 改成 `/文件名.png`。
+导入页面的私有临时文件供两小时内核对。重新上传时会回收过期资料。编辑产品、手册、文章或图册时，如果另一窗口或导入操作已经保存了更新，当前输入会留在原表单。可选择「在新窗口核对最新版本」，将需要的修改合入最新稿后保存。历史版本也可以先恢复为草稿，再由作者发布。
 
 ## 五、环境变量
 
@@ -263,23 +243,24 @@ Next.js 本身可以直接部署，但**当前用的是 SQLite 文件库，Verce
 | `DATABASE_URL` | Prisma 连接串。相对路径以 `prisma/` 为基准 | `file:./dev.db` / `file:/app/data/site.db` |
 | `ADMIN_PASSWORD` | 后台登录口令，生产必改 | `S0me-L0ng-Passw0rd` |
 | `SESSION_SECRET` | 会话 cookie 签名密钥，≥32 字节 | `openssl rand -hex 32` |
+| `BACKUP_DIR` | 可选，整站备份目录，默认在数据库旁的 backups 子目录 | /app/data/backups |
 | `PORT` | 仅容器内使用，默认 3000 | `3000` |
 
 ---
 
-## 六、数据备份与迁移
+## 六、备份、恢复与资料导出
 
-```bash
-# 备份（Node 方案，DB 路径看你 .env）
-cp prisma/prod.db backups/prod-$(date +%F).db
+在后台打开「备份与导出」（/admin/maintenance）。
 
-# 恢复
-cp backups/prod-2026-11-22.db prisma/prod.db && pm2 restart packetwright
-```
+- **发送给读者。** 保持默认的「已发布版（对外阅读）」，勾选产品、手册或文章。产品的标题、用途、功能、正文、截图和可编辑原稿都取自公开版。有待审稿时，读者仍会拿到已发布的内容。每篇手册可以单独选择，公开导出要求它所属的产品也已发布。
+- **交接编辑稿。** 切换到「含草稿（编辑交接）」，按清单查看每篇实际导出的版本。接收方解压 ZIP 后打开 `index.html` 即可阅读。包中所选页面之间的链接支持中文网址、相对路径和章节，已收录的配图可以断网查看。外部链接和保留在外站的图片仍需联网。在另一站导入 ZIP 时，可按 `packetwright.json` 中的目标核对并保存草稿。缺少本站配图时，导出会列出页面和图片位置，补齐后可重试。
+- **找回误删资料。** 在「回收站」选择「恢复为草稿」，核对后再发布。回收产品会隐藏其手册，截图、修订和未发布的修改一并保留。永久删除产品前会显示手册数量，并要求勾选确认。
+- **备份整站。** 「立即备份」生成一致的 SQLite 快照，包含已发布页面、草稿、回收站、版本历史、配图和定时设置，也会收录旧版页面引用且仍存在于 public 目录中的图片。服务器上的登录口令和签名密钥来自环境变量，迁移时在目标机器单独配置。可下载副本到另一台机器保存。
+- **定时备份。** 勾选启用，填写间隔小时和保留份数。后台显示最近一次定时成功时间以及失败原因。服务运行期间到期会生成副本，重启后继续检查。数量限制作用于定时副本；手动备份和恢复前副本保存在同一目录，可由服务器管理员清理。
+- **恢复整站。** 上传本站后台生成的 `.db`，核对各类记录的数量和缺图提示，再确认替换。缺图时可继续恢复文字，随后按提示补图。恢复前自动保存当前站点，替换在同一事务中完成。当前版本也能直接恢复上一版尚无回收站和编辑版本号的整站快照。恢复完成后应重新打开编辑页。
+- **旧版首次升级。** 尚无网页备份入口时，应先停止旧服务，备份现有 SQLite 数据库及其日志文件、手工放入 public 的图片和部署配置，再执行结构同步。
 
-SQLite 备份就是复制文件；建议加一条 cron：`0 3 * * * cp /opt/packetwright/prisma/prod.db /opt/packetwright/backups/prod-$(date +\%F).db`。
-
----
+本地验证可运行 npm test 和 npm run build。回归测试在临时目录建立独立数据库。
 
 ## 七、常见问题
 
@@ -287,7 +268,7 @@ SQLite 备份就是复制文件；建议加一条 cron：`0 3 * * * cp /opt/pack
 生产模式只在 HTTPS 下加 secure cookie。用 `http://IP:3000` 直接访问时，先确认 Nginx 带了 `X-Forwarded-Proto $scheme`；没配域名证书就先走 `http://IP`（此时代码不会加 secure，可以登录）。
 
 **导入的 HTML 报告图片裂了**
-文档里 `<img src="xxx.png">` 是相对路径时会 404。WorkBuddy 导出的 HTML 通常已把图片转 base64，若没有，请把图片放进 `public/` 并把 `src` 改成 `/文件名.png`。
+请在「导入文档」选择完整的原始文件夹或压缩包，对照预览中的缺图路径补齐文件。远程站点的图片可在导入时选择保存副本。
 
 **导入的 HTML 顶栏不吸顶**
 为避免遮住整站导航，文档内的 `position: fixed` 被改成了 `absolute`，会随正文滚动。

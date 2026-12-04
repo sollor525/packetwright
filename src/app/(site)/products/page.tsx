@@ -1,79 +1,69 @@
 import Link from "next/link";
-import type { Metadata } from "next";
-import { prisma } from "@/lib/db";
 import ProductCard from "@/components/product-card";
-
+import { prisma } from "@/lib/db";
 export const dynamic = "force-dynamic";
+export const metadata = { title: "产品介绍", description: "了解每款网络安全产品的用途和适用场景。" };
 
-export const metadata: Metadata = {
-  title: "产品矩阵",
-  description: "NDR 全流量检测、API 安全监测、IPS 入侵防御——每个产品的手册、界面与 Demo。",
-};
-
-export default async function ProductsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ c?: string }>;
-}) {
-  const sp = await searchParams;
-  const current = sp.c || "";
-
-  const all = await prisma.product.findMany({
-    include: { shots: { orderBy: { sort: "asc" }, take: 1 } },
-    orderBy: { sort: "asc" },
-  });
-
-  const categories = Array.from(new Set(all.map((p) => p.category)));
-  const list = current ? all.filter((p) => p.category === current) : all;
-
-  return (
-    <div className="relative">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 grid-lines opacity-70" />
-
-      <div className="shell relative pt-16">
-        <div className="eyebrow">PRODUCTS</div>
-        <h1 className="mt-3 max-w-3xl text-[34px] font-semibold leading-tight tracking-tight text-fg sm:text-[42px]">
-          从网络层到应用层，
-          <br className="hidden sm:block" />
-          我自己在用的三套系统。
-        </h1>
-        <p className="mt-5 max-w-2xl text-[14.5px] leading-8 text-dim">
-          每个产品都是完整可部署的系统，不是 PPT。点进去能看到架构说明、完整手册、真实运行界面，
-          以及一个只读的在线 Demo。
-        </p>
-
-        <div className="mt-9 flex flex-wrap items-center gap-2">
-          <Link
-            href="/products"
-            className={`rounded-full border px-4 py-1.5 text-[12.5px] transition-colors ${
-              current === ""
-                ? "border-brand/40 bg-brand/10 text-brand"
-                : "border-line-2 bg-white/[0.02] text-dim hover:text-fg"
-            }`}
-          >
-            全部 · {all.length}
-          </Link>
-          {categories.map((c) => (
-            <Link
-              key={c}
-              href={`/products?c=${encodeURIComponent(c)}`}
-              className={`rounded-full border px-4 py-1.5 text-[12.5px] transition-colors ${
-                current === c
-                  ? "border-brand/40 bg-brand/10 text-brand"
-                  : "border-line-2 bg-white/[0.02] text-dim hover:text-fg"
-              }`}
-            >
-              {c} · {all.filter((p) => p.category === c).length}
-            </Link>
-          ))}
+/** 仅对已发布产品分组；后台草稿不会进入类别数量和列表。 */
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
+    const [all, params] = await Promise.all([
+        prisma.product.findMany({
+            where: { deletedAt: null, published: true },
+            select: {
+                id: true,
+                slug: true,
+                name: true,
+                category: true,
+                accent: true,
+                tagline: true,
+                summary: true,
+                shots: { select: { imageUrl: true, title: true }, orderBy: { sort: "asc" }, take: 1 },
+            },
+            orderBy: { sort: "asc" },
+        }),
+        searchParams,
+    ]);
+    const list = params.c ? all.filter((p) => p.category === params.c) : all;
+    return (
+        <div className="shell space-y-7 py-16">
+            <h1 className="text-4xl font-semibold">产品介绍</h1>
+            {list.some((p) => p.tagline) && (
+                <nav aria-label="按问题找产品" className="card space-y-3 p-5">
+                    <h2 className="text-xl">你想解决什么问题？</h2>
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                        {list
+                            .filter((p) => p.tagline)
+                            .map((p) => (
+                                <li key={p.id}>
+                                    <Link className="text-brand" href={"/products/" + p.slug}>
+                                        {p.tagline} <span className="text-sm text-dim"> · {p.name}</span>
+                                    </Link>
+                                </li>
+                            ))}
+                    </ul>
+                </nav>
+            )}
+            {all.length > 0 && (
+                <nav aria-label="产品分类" className="flex flex-wrap gap-3">
+                    <Link className="btn" href="/products">
+                        全部产品
+                    </Link>
+                    {[...new Set(all.map((p) => p.category))].map((c) => (
+                        <Link className="btn" key={c} href={"/products?c=" + encodeURIComponent(c)}>
+                            {c}
+                        </Link>
+                    ))}
+                </nav>
+            )}
+            {list.length ? (
+                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                    {list.map((p) => (
+                        <ProductCard key={p.id} product={p} />
+                    ))}
+                </div>
+            ) : (
+                <p className="text-dim">暂无已发布的产品介绍。</p>
+            )}
         </div>
-
-        <div className="mt-9 grid gap-6 pb-16 md:grid-cols-2">
-          {list.map((p) => (
-            <ProductCard key={p.id} product={p} large />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+    );
 }

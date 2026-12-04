@@ -1,77 +1,204 @@
 generator client {
-  provider = "prisma-client-js"
+    provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+    provider = "sqlite"
+    url      = env("DATABASE_URL")
 }
 
 /// 产品：NDR / API 安全监测 / IPS ……
 model Product {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  enName      String   @default("")
-  tagline     String   @default("")
-  category    String   @default("网络安全")
-  status      String   @default("已发布")
-  version     String   @default("v1.0.0")
-  summary     String   @default("")
-  description String   @default("")
-  /// JSON 字符串：[{ "title": "", "desc": "" }]
-  features    String   @default("[]")
-  stack       String   @default("")
-  demoUrl     String   @default("")
-  repoUrl     String   @default("")
-  accent      String   @default("cyan")
-  featured    Boolean  @default(false)
-  sort        Int      @default(0)
-  docs        Doc[]
-  shots       Screenshot[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+    /// 数据库内的唯一编号，网址修改或内容修订不以其命名。
+    id          String   @id @default(cuid())
+    /// 访客固定网址中的路径段；产品及文章全站各自唯一，手册在所属产品内唯一。
+    slug        String   @unique
+    /// 展示给访客的产品名称。
+    name        String
+    /// 作者选填的英文名称。
+    enName      String   @default("")
+    /// 用一句话介绍产品能够解决的问题。
+    tagline     String   @default("")
+    /// 列表按此类别筛选。
+    category    String   @default("网络安全")
+    /// 产品本身的研发或发布状态，由作者填写。
+    status      String   @default("已发布")
+    /// 公开的产品版本标签，可留空。
+    version     String   @default("v1.0.0")
+    /// 产品卡片与分享摘要使用的短文。
+    summary     String   @default("")
+    /// 产品介绍的 Markdown 或 HTML 原稿。
+    description String   @default("")
+    /// JSON 字符串：[{ "title": "", "desc": "" }]
+    features    String   @default("[]")
+    /// 作者选填的技术资料。
+    stack       String   @default("")
+    /// 可公开使用的演示地址，可留空。
+    demoUrl     String   @default("")
+    /// 可公开访问的项目源码地址，可留空。
+    repoUrl     String   @default("")
+    /// 产品卡片使用的配色名称。
+    accent      String   @default("cyan")
+    /// 公开后是否在首页展示。
+    featured    Boolean  @default(false)
+    /// 列表排序，数字较小的项目靠前。
+    sort        Int      @default(0)
+    /// 已公开的版本对访客可见，旧库的页面沿用公开状态。
+    published     Boolean @default(true)
+    /// 正文的原始格式，取 markdown 或 html。
+    contentFormat String  @default("markdown")
+    /// 导入时在资料包内的相对路径，手写内容可以为空。
+    sourceFile    String  @default("")
+    /// 原文引用到站内页面或配图地址的 JSON 对照表。
+    links         String  @default("{}")
+    /// 编辑中的修订，只供管理员预览，发布时清空。
+    draft         String?
+    /// 每次编辑或状态变更生成的新标识，防止旧窗口覆盖当前稿件。
+    editVersion String @default("initial")
+    /// 移入回收站的时间，留空表示当前可编辑。
+    deletedAt DateTime?
+    /// 此产品持有的手册，删除产品时一并移除。
+    docs        Doc[]
+    /// 公开版图册，待审图册随产品修订保存。
+    shots       Screenshot[]
+    /// 创建记录的时间。
+    createdAt   DateTime @default(now())
+    /// 产品记录最近写入的时间。
+    updatedAt   DateTime @updatedAt
 }
 
 /// 产品手册 / 部署文档 / API 参考
 model Doc {
-  id        String  @id @default(cuid())
-  productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  title     String
-  kind      String  @default("使用手册")
-  slug      String
-  content   String  @default("")
-  sort      Int     @default(0)
+    /// 数据库内的唯一编号，网址修改或内容修订不以其命名。
+    id        String  @id @default(cuid())
+    /// 所属产品编号，由产品管理手册或截图的生命周期。
+    productId String
+    /// 所属产品。
+    product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+    /// 面向读者显示的标题。
+    title     String
+    /// 手册用途，例如使用说明或部署手册。
+    kind      String  @default("使用手册")
+    /// 访客固定网址中的路径段；产品及文章全站各自唯一，手册在所属产品内唯一。
+    slug      String
+    /// 作者编写或导入的原始正文，按 contentFormat 渲染。
+    content   String  @default("")
+    /// 列表排序，数字较小的项目靠前。
+    sort      Int     @default(0)
 
-  @@unique([productId, slug])
+    /// 已公开的版本对访客可见，旧库的页面沿用公开状态。
+    published     Boolean @default(true)
+    /// 正文的原始格式，取 markdown 或 html。
+    contentFormat String  @default("markdown")
+    /// 导入时在资料包内的相对路径，手写内容可以为空。
+    sourceFile    String  @default("")
+    /// 原文引用到站内页面或配图地址的 JSON 对照表。
+    links         String  @default("{}")
+    /// 编辑中的修订，只供管理员预览，发布时清空。
+    draft         String?
+
+    /// 每次编辑或状态变更生成的新标识，防止旧窗口覆盖当前稿件。
+    editVersion String @default("initial")
+    /// 移入回收站的时间，留空表示当前可编辑。
+    deletedAt DateTime?
+    @@unique([productId, slug])
 }
 
 /// 产品界面截图
 model Screenshot {
-  id        String  @id @default(cuid())
-  productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  title     String
-  caption   String  @default("")
-  imageUrl  String
-  sort      Int     @default(0)
+    /// 数据库内的唯一编号，网址修改或内容修订不以其命名。
+    id        String  @id @default(cuid())
+    /// 所属产品编号，由产品管理手册或截图的生命周期。
+    productId String
+    /// 所属产品。
+    product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+    /// 面向读者显示的标题。
+    title     String
+    /// 帮助读者理解图片的说明。
+    caption   String  @default("")
+    /// 公开图册使用的本站图片地址或作者保留的外链。
+    imageUrl  String
+    /// 列表排序，数字较小的项目靠前。
+    sort      Int     @default(0)
 }
 
 /// 技术博客
 model Post {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  title       String
-  excerpt     String   @default("")
-  content     String   @default("")
-  /// markdown | html（导入 WorkBuddy 导出的 HTML 报告时为 html）
-  contentFormat String @default("markdown")
-  /// 导入来源文件名，便于回溯
-  sourceFile  String   @default("")
-  tags        String   @default("")
-  readMinutes Int      @default(6)
-  published   Boolean  @default(true)
-  publishedAt DateTime @default(now())
-  views       Int      @default(0)
+    /// 数据库内的唯一编号，网址修改或内容修订不以其命名。
+    id          String   @id @default(cuid())
+    /// 访客固定网址中的路径段；产品及文章全站各自唯一，手册在所属产品内唯一。
+    slug        String   @unique
+    /// 面向读者显示的标题。
+    title       String
+    /// 文章列表和分享使用的摘要。
+    excerpt     String   @default("")
+    /// 作者编写或导入的原始正文，按 contentFormat 渲染。
+    content     String   @default("")
+    /// markdown | html（导入 WorkBuddy 导出的 HTML 报告时为 html）
+    contentFormat String @default("markdown")
+    /// 导入来源文件名，便于回溯
+    sourceFile  String   @default("")
+    /// 文档引用到站内目标的 JSON 对照表。
+    links       String   @default("{}")
+    /// 已发布文章另存的待审修订。
+    draft       String?
+    /// 每次编辑或状态变更生成的新标识，防止旧窗口覆盖当前稿件。
+    editVersion String @default("initial")
+    /// 移入回收站的时间，留空表示当前可编辑。
+    deletedAt DateTime?
+    /// 文章标签，使用逗号分隔。
+    tags        String   @default("")
+    /// 预估阅读时间，单位为分钟。
+    readMinutes Int      @default(6)
+    /// 是否已经对访客发布。
+    published   Boolean  @default(true)
+    /// 当前版本的文章发布日期。
+    publishedAt DateTime @default(now())
+    /// 累计公开阅读次数，后台预览不计数。
+    views       Int      @default(0)
+}
+
+/// 发布前被替换的可编辑内容，每条记录归属于一个产品、手册或文章。
+model Revision {
+    /// 版本记录的唯一编号，用于从后台选取回退点。
+    id        String   @id @default(cuid())
+    /// 所属内容类型，取 product、doc 或 post。
+    kind      String
+    /// 原页面的数据库编号，删除页面时一并清理历史。
+    pageId    String
+    /// 发布时的完整编辑字段和原文引用表，以 JSON 保存。
+    snapshot  String
+    /// 归档时刻，按倒序列在编辑页面。
+    createdAt DateTime @default(now())
+    @@index([kind, pageId, createdAt])
+}
+
+/// 由本站保存的图片，以内容摘要去重，随同一数据库备份。
+model Media {
+    /// 原始字节的 SHA-256 小写十六进制摘要，也是稳定网址的一部分。
+    id    String @id
+    /// 导入时核实的图片类型。
+    mime  String
+    /// 原始文件名，只供显示和导出。
+    name  String
+    /// 图片内容由数据库持有，各页面及历史版本共用。
+    bytes Bytes
+}
+
+/// 单站定时备份设置，调度器用租约协调多个进程。
+model BackupPolicy {
+    /// 每个站点只用编号 1。
+    id           Int       @id
+    /// 开启后由常驻 Node 服务定期检查。
+    enabled      Boolean   @default(false)
+    /// 两次定时备份之间的小时数，至少为 1。
+    hours        Int       @default(24)
+    /// 本机保留的定时副本数，不影响手工下载。
+    keep         Int       @default(7)
+    /// 最近一次定时备份成功的时刻。
+    lastSuccess  DateTime?
+    /// 下次允许尝试的时刻，包括尚在执行的备份租约。
+    nextRun      DateTime?
+    /// 最近一次失败的原因，成功后清空。
+    lastError    String    @default("")
 }

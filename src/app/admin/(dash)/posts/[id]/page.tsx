@@ -2,42 +2,47 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import PostForm from "@/components/admin/post-form";
+import { draftView } from "@/lib/library/pages";
+import History from "@/components/admin/history";
 import AdminNotice from "@/components/admin/notice";
 
 export const dynamic = "force-dynamic";
 
+/** 读取文章的当前编辑版与修订历史，供管理员审核、回退及发布。 */
 export default async function EditPostPage({
-  params,
-  searchParams,
+    params,
+    searchParams,
 }: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; err?: string }>;
+    params: Promise<{ id: string }>;
+    searchParams: Promise<{ saved?: string; err?: string; error?: string }>;
 }) {
-  const { id } = await params;
-  const sp = await searchParams;
-  const post = await prisma.post.findUnique({ where: { id } });
-  if (!post) notFound();
+    const { id } = await params;
+    const sp = await searchParams;
+    const post = await prisma.post.findUnique({ where: { id, deletedAt: null } });
+    if (!post) notFound();
 
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin" className="text-[12px] text-[#64748b] hover:text-brand">
-          ← 概览
-        </Link>
-        <span className="text-[#2a3648]">/</span>
-        <h1 className="max-w-xl truncate text-[20px] font-semibold text-fg">{post.title}</h1>
-        <Link
-          href={`/blog/${post.slug}`}
-          target="_blank"
-          className="ml-auto text-[12px] text-[#64748b] hover:text-brand"
-        >
-          前台预览 ↗
-        </Link>
-      </div>
+    return (
+        <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-3">
+                <Link href="/admin" className="text-[12px] text-[#64748b] hover:text-brand">
+                    ← 概览
+                </Link>
+                <span className="text-[#2a3648]">/</span>
+                <h1 className="max-w-xl truncate text-[20px] font-semibold text-fg">{post.title}</h1>
+                <Link
+                    href={`/admin/preview/blog/${post.slug}`}
+                    target="_blank"
+                    className="ml-auto text-[12px] text-[#64748b] hover:text-brand"
+                >
+                    前台预览 ↗
+                </Link>
+            </div>
 
-      <AdminNotice saved={sp?.saved} err={sp?.err} />
+            <AdminNotice saved={sp?.saved} err={sp?.err} />
 
-      <PostForm post={post} />
-    </div>
-  );
+            {sp.error && <p role="alert">{sp.error}</p>}
+            <PostForm post={draftView(post)} />
+            <History kind="post" id={post.id} published={post.published} version={post.editVersion} />
+        </div>
+    );
 }

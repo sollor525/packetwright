@@ -22,13 +22,11 @@ if not exist ".env" (
   echo [2/4] 环境变量：.env
 )
 
-if not exist "prisma\dev.db" (
-  echo [3/4] 初始化数据库并灌入初始内容...
-  call npm run db:push
-  call npm run db:seed
-) else (
-  echo [3/4] 数据库已存在：prisma\dev.db
-)
+echo [3/4] 同步数据库并检查空库初始草稿...
+call npm run db:push
+if errorlevel 1 exit /b 1
+call npm run db:seed
+if errorlevel 1 exit /b 1
 
 if not "%1"=="--rebuild" goto checkbuild
 
