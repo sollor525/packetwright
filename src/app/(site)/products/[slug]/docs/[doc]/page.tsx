@@ -70,7 +70,8 @@ export default async function DocPage({ params }: Params) {
     const next = idx < product.docs.length - 1 ? product.docs[idx + 1] : null;
 
     return (
-        <div className="shell">
+        <div className="page-backdrop">
+            <div className="shell relative pb-16">
             <nav className="flex flex-wrap items-center gap-2 pt-8 text-[12px] text-faint">
                 <Link href="/products" className="hover:text-brand">
                     产品
@@ -83,7 +84,7 @@ export default async function DocPage({ params }: Params) {
                 <span className="text-fg">{doc.title}</span>
             </nav>
 
-            <div className="grid gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-14">
+            <div className="grid gap-10 py-8 lg:grid-cols-[minmax(0,1fr)_264px] lg:gap-14">
                 {/* 正文 */}
                 <article className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 border-b border-line pb-5">
@@ -168,7 +169,7 @@ export default async function DocPage({ params }: Params) {
                     </ul>
 
                     <div className="card mt-8 p-4">
-                        <div className="mono text-[10px] tracking-[0.14em] text-faint">FEEDBACK</div>
+                        <div className="mono text-[10px] tracking-[0.14em] text-faint">反馈</div>
                         <p className="mt-2 text-[12px] leading-6 text-dim">
                             文档有误或想补充场景？直接发邮件。
                         </p>
@@ -181,6 +182,7 @@ export default async function DocPage({ params }: Params) {
                         </Link>
                     </div>
                 </aside>
+            </div>
             </div>
         </div>
     );

@@ -36,42 +36,30 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
     const [featured, ...rest] = list;
 
     return (
-        <div className="relative">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-64 grid-lines opacity-60" />
+        <div className="page-backdrop">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[340px] grid-lines opacity-50" />
 
-            <div className="shell relative pt-16">
-                <h1 className="mt-3 text-[34px] font-semibold tracking-tight text-fg sm:text-[42px]">博客</h1>
-                <p className="mt-4 max-w-2xl text-[14.5px] leading-8 text-dim">
-                    产品说明、使用经验与工程笔记，可以按主题浏览。
-                </p>
+            <div className="shell relative pt-14 pb-16">
+                <h1 className="display-title">博客</h1>
+                <p className="lead mt-5">产品说明、使用经验与工程笔记，可以按主题浏览。</p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-2">
-                    <Link
-                        href="/blog"
-                        className={`rounded-full border px-4 py-1.5 text-[12.5px] transition-colors ${
-                            !currentTag
-                                ? "border-brand/40 bg-brand/10 text-brand"
-                                : "border-line-2 bg-white/[0.02] text-dim hover:text-fg"
-                        }`}
-                    >
-                        全部 · {all.length}
+                    <Link href="/blog" className={`chip ${!currentTag ? "chip-active" : ""}`}>
+                        全部
+                        <span className="mono text-[11px] opacity-70">{all.length}</span>
                     </Link>
                     {tags.map((t) => (
                         <Link
                             key={t}
                             href={`/blog?tag=${encodeURIComponent(t)}`}
-                            className={`rounded-full border px-4 py-1.5 text-[12.5px] transition-colors ${
-                                currentTag === t
-                                    ? "border-brand/40 bg-brand/10 text-brand"
-                                    : "border-line-2 bg-white/[0.02] text-dim hover:text-fg"
-                            }`}
+                            className={`chip ${currentTag === t ? "chip-active" : ""}`}
                         >
                             {t}
                         </Link>
                     ))}
                 </div>
 
-                <div className="mt-10 pb-16">
+                <div className="mt-10">
                     {featured && (
                         <Link
                             href={`/blog/${featured.slug}`}
@@ -80,7 +68,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="tag !border-brand/30 !text-brand">最新</span>
                                 <span className="mono text-[11.5px] text-faint">
-                                    {fmtDate(featured.publishedAt)} · {featured.readMinutes} min read
+                                    {fmtDate(featured.publishedAt)} · {featured.readMinutes} 分钟读完
                                 </span>
                             </div>
                             <h2 className="mt-4 max-w-3xl text-[24px] font-semibold leading-snug tracking-tight text-fg transition-colors group-hover:text-brand sm:text-[30px]">
@@ -115,7 +103,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
                                 <div className="mono flex items-center gap-2 text-[11px] text-faint">
                                     {fmtDate(post.publishedAt)}
                                     <span className="h-1 w-1 rounded-full bg-line-2" />
-                                    {post.readMinutes} min
+                                    {post.readMinutes} 分钟
                                     <span className="h-1 w-1 rounded-full bg-line-2" />
                                     {post.views.toLocaleString()} 阅读
                                 </div>

@@ -30,19 +30,19 @@ export default function SiteHeader() {
     return (
         <header
             className={`sticky top-0 z-50 transition-colors duration-300 ${
-                scrolled ? "border-b border-line bg-ink/80 backdrop-blur-xl" : "border-b border-transparent"
+                scrolled ? "border-b border-line bg-ink/85 backdrop-blur-xl" : "border-b border-line/60"
             }`}
         >
-            <div className="shell flex h-16 items-center justify-between">
-                <Link href="/" className="group flex items-center gap-2.5">
-                    <span className="relative grid h-8 w-8 place-items-center rounded-lg border border-brand/30 bg-brand/10">
+            <div className="shell flex h-[68px] items-center justify-between gap-6">
+                <Link href="/" className="group flex items-center gap-3">
+                    <span className="relative grid h-9 w-9 place-items-center rounded-xl border border-brand/30 bg-brand/10 transition-colors group-hover:border-brand/60">
                         <span className="mono text-[13px] font-bold text-brand">PW</span>
                     </span>
                     <span className="flex flex-col leading-none">
-                        <span className="mono text-[13px] font-semibold tracking-[0.18em] text-fg">
+                        <span className="mono text-[13.5px] font-semibold tracking-[0.18em] text-fg">
                             PACKETWRIGHT
                         </span>
-                        <span className="mt-1 text-[10px] tracking-[0.14em] text-faint">
+                        <span className="mt-1.5 text-[10px] tracking-[0.14em] text-faint">
                             SECURITY ENGINEERING
                         </span>
                     </span>
@@ -55,13 +55,13 @@ export default function SiteHeader() {
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                className={`relative rounded-lg px-3.5 py-2 text-[13.5px] transition-colors ${
-                                    active ? "text-fg" : "text-dim hover:text-fg"
+                                className={`relative rounded-lg px-4 py-2 text-[14px] transition-colors ${
+                                    active ? "text-fg" : "text-dim hover:bg-white/[0.03] hover:text-fg"
                                 }`}
                             >
                                 {item.label}
                                 {active && (
-                                    <span className="absolute inset-x-3 -bottom-[1px] h-[2px] rounded-full bg-brand/70" />
+                                    <span className="absolute inset-x-4 -bottom-[1px] h-[2px] rounded-full bg-brand/70" />
                                 )}
                             </Link>
                         );
@@ -69,6 +69,12 @@ export default function SiteHeader() {
                 </nav>
 
                 <div className="flex items-center gap-2">
+                    <Link
+                        href="/about#contact"
+                        className="hidden h-9 items-center rounded-lg border border-line-2 px-4 text-[13px] text-dim transition-colors hover:border-line-3 hover:text-fg md:inline-flex"
+                    >
+                        联系作者
+                    </Link>
                     <button
                         type="button"
                         aria-label="菜单"
@@ -105,6 +111,12 @@ export default function SiteHeader() {
                                 {item.label}
                             </Link>
                         ))}
+                        <Link
+                            href="/about#contact"
+                            className="rounded-lg px-2 py-3 text-sm text-dim hover:bg-white/[0.04] hover:text-fg"
+                        >
+                            联系作者
+                        </Link>
                     </div>
                 </nav>
             )}

@@ -50,10 +50,10 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     ]);
 
     return (
-        <div className="relative">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-64 grid-lines opacity-50" />
+        <div className="page-backdrop">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[340px] grid-lines opacity-45" />
 
-            <article className="shell relative">
+            <article className="shell relative pt-8 pb-16">
                 <nav className="flex items-center gap-2 pt-8 text-[12px] text-faint">
                     <Link href="/blog" className="hover:text-brand">
                         博客
@@ -78,7 +78,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                     <div className="mono mt-5 flex flex-wrap items-center gap-3 text-[11.5px] text-faint">
                         <span>{fmtDate(post.publishedAt)}</span>
                         <span className="h-1 w-1 rounded-full bg-line-2" />
-                        <span>{post.readMinutes} min read</span>
+                        <span>{post.readMinutes} 分钟读完</span>
                         <span className="h-1 w-1 rounded-full bg-line-2" />
                         <span>{(post.views + 1).toLocaleString()} 阅读</span>
                     </div>
