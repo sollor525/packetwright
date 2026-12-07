@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { fmtDate, parseTags } from "@/lib/utils";
 import TrashButton from "@/components/admin/trash-button";
+import WithdrawButton from "@/components/admin/withdraw-button";
 
 export const dynamic = "force-dynamic";
 
@@ -51,162 +52,201 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     const pendingIds = new Set(pending.map((p) => p.id));
 
     const totalViews = posts.reduce((s, p) => s + p.views, 0);
+    const draftCount =
+        products.filter((p) => !p.published).length + posts.filter((p) => !p.published).length;
 
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <h1 className="text-[22px] font-semibold tracking-tight text-fg">内容概览</h1>
-                    <p className="mt-1 text-[12.5px] text-[#64748b]">
-                        产品、手册、界面截图、博客文章都在这里维护，草稿可在后台预览，发布后访客可见。
+                    <p className="mt-1.5 text-[12.5px] leading-6 text-dim">
+                        产品、手册、界面截图与博客文章都在这里维护。草稿可在后台预览，发布后访客才可见。
                     </p>
                 </div>
                 {sp?.saved && (
-                    <span className="rounded-lg border border-[#1e5148] bg-[#0d2b28] px-3 py-1.5 text-[11.5px] text-brand">
+                    <span className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-1.5 text-[11.5px] text-brand">
                         已保存
                     </span>
                 )}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
                     {
                         label: "产品",
                         value: products.length,
-                        sub: `${products.filter((p) => p.featured && p.published).length} 个首页展示`,
+                        sub: `${products.filter((p) => p.published).length} 个已公开`,
                     },
-                    { label: "文档", value: docs, sub: "手册/部署/配置/API" },
-                    { label: "界面截图", value: shots, sub: "SVG / PNG" },
-                    { label: "文章阅读", value: totalViews.toLocaleString(), sub: `${posts.length} 篇文章` },
+                    { label: "手册章节", value: docs, sub: "安装 / 配置 / 排错" },
+                    { label: "界面截图", value: shots, sub: "图册与正文配图" },
+                    {
+                        label: "文章阅读",
+                        value: totalViews.toLocaleString(),
+                        sub: `${posts.length} 篇文章 · ${draftCount} 份草稿`,
+                    },
                 ].map((s) => (
-                    <div key={s.label} className="rounded-xl border border-line bg-[#0b1220] p-4">
-                        <div className="mono text-[10px] tracking-[0.14em] text-[#42536b]">
-                            {s.label.toUpperCase()}
-                        </div>
-                        <div className="mono mt-2 text-[26px] font-semibold text-fg">{s.value}</div>
-                        <div className="mt-1 text-[11px] text-[#64748b]">{s.sub}</div>
+                    <div key={s.label} className="rounded-xl border border-line bg-panel p-4">
+                        <div className="text-[11px] tracking-wide text-faint">{s.label}</div>
+                        <div className="stat-value mt-2">{s.value}</div>
+                        <div className="mt-1 text-[11px] text-faint">{s.sub}</div>
                     </div>
                 ))}
             </div>
 
             {/* 产品 */}
-            <section className="overflow-hidden rounded-xl border border-line bg-[#0b1220]">
-                <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <section className="overflow-hidden rounded-xl border border-line bg-panel">
+                <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
                     <h2 className="text-[14px] font-semibold text-fg">产品</h2>
                     <Link
                         href="/admin/products/new"
-                        className="rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim hover:text-fg"
+                        className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
                     >
                         + 新建
                     </Link>
                 </div>
                 <div className="divide-y divide-line">
                     {products.map((p) => (
-                        <div key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+                        <div
+                            key={p.id}
+                            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5 transition-colors hover:bg-white/[0.015]"
+                        >
                             <span
-                                className="h-8 w-1 rounded-full"
+                                className="h-7 w-[3px] shrink-0 rounded-full"
                                 style={{
                                     background:
                                         p.accent === "violet"
-                                            ? "#8b9cff"
+                                            ? "#8494ff"
                                             : p.accent === "amber"
-                                              ? "#ffb84d"
-                                              : "#2ee6c8",
+                                              ? "#f5b25c"
+                                              : "#2fd4b4",
                                 }}
                             />
                             <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                     <span className="text-[13.5px] font-medium text-fg">{p.name}</span>
-                                    {(!p.published || pendingIds.has(p.id)) && (
-                                        <span className="tag">待发布草稿</span>
+                                    {!p.published && <span className="tag">草稿</span>}
+                                    {p.published && pendingIds.has(p.id) && (
+                                        <span className="tag !border-warn/30 !text-warn">有未发布修改</span>
                                     )}
                                     {p.version && <span className="tag">{p.version}</span>}
                                     {p.featured && p.published && (
                                         <span className="tag !border-brand/30 !text-brand">首页</span>
                                     )}
                                 </div>
-                                <div className="mono mt-1 text-[10.5px] text-[#5f728c]">
-                                    /products/{p.slug} · {p._count.docs} 文档 · {p._count.shots} 截图
+                                <div className="mono mt-1 text-[10.5px] text-faint">
+                                    /products/{p.slug} · {p._count.docs} 手册 · {p._count.shots} 截图
                                 </div>
                             </div>
-                            <Link
-                                href={`/admin/preview/products/${p.slug}`}
-                                target="_blank"
-                                className="text-[11.5px] text-[#64748b] hover:text-brand"
-                            >
-                                预览 ↗
-                            </Link>
-                            <Link
-                                href={`/admin/products/${p.id}`}
-                                className="rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim hover:text-fg"
-                            >
-                                编辑
-                            </Link>
-                            <TrashButton kind="product" id={p.id} version={p.editVersion} />
+                            <div className="flex shrink-0 items-center gap-2">
+                                <Link
+                                    href={`/admin/preview/products/${p.slug}`}
+                                    target="_blank"
+                                    className="shrink-0 whitespace-nowrap px-1.5 text-[11.5px] text-faint transition-colors hover:text-brand"
+                                >
+                                    预览 ↗
+                                </Link>
+                                <Link
+                                    href={`/admin/products/${p.id}`}
+                                    className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
+                                >
+                                    编辑
+                                </Link>
+                                {p.published && (
+                                    <WithdrawButton
+                                        kind="product"
+                                        id={p.id}
+                                        version={p.editVersion}
+                                        title={p.name}
+                                    />
+                                )}
+                                <TrashButton compact kind="product" id={p.id} version={p.editVersion} />
+                            </div>
                         </div>
                     ))}
                     {products.length === 0 && (
-                        <p className="px-5 py-6 text-[12.5px] text-[#64748b]">还没有产品，先新建一个。</p>
+                        <p className="px-5 py-8 text-center text-[12.5px] text-faint">
+                            还没有产品，先新建一个。
+                        </p>
                     )}
                 </div>
             </section>
 
             {/* 文章 */}
-            <section className="overflow-hidden rounded-xl border border-line bg-[#0b1220]">
-                <div className="flex items-center gap-2 border-b border-line px-5 py-4">
+            <section className="overflow-hidden rounded-xl border border-line bg-panel">
+                <div className="flex items-center gap-2 border-b border-line px-5 py-3.5">
                     <h2 className="mr-auto text-[14px] font-semibold text-fg">博客文章</h2>
                     <Link
                         href="/admin/posts/import"
-                        className="rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim hover:text-fg"
+                        className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
                     >
                         导入文档
                     </Link>
                     <Link
                         href="/admin/posts/new"
-                        className="rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim hover:text-fg"
+                        className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
                     >
                         + 新建
                     </Link>
                 </div>
                 <div className="divide-y divide-line">
                     {posts.map((post) => (
-                        <div key={post.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                            <span className="mono w-[84px] shrink-0 text-[11px] text-[#5f728c]">
+                        <div
+                            key={post.id}
+                            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5 transition-colors hover:bg-white/[0.015]"
+                        >
+                            <span className="mono w-[78px] shrink-0 text-[11px] text-faint">
                                 {fmtDate(post.publishedAt)}
                             </span>
                             <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                     <span className="truncate text-[13.5px] font-medium text-fg">
                                         {post.title}
                                     </span>
                                     {post.contentFormat === "html" && (
-                                        <span className="tag !border-[#3b3f7a] !text-[#9aa6ff]">HTML</span>
+                                        <span className="tag !border-brand-2/30 !text-brand-2">HTML</span>
                                     )}
-                                    {(!post.published || pendingIds.has(post.id)) && (
-                                        <span className="tag !border-[#4d3a1c] !text-[#ffb84d]">草稿</span>
+                                    {!post.published && <span className="tag">草稿</span>}
+                                    {post.published && pendingIds.has(post.id) && (
+                                        <span className="tag !border-warn/30 !text-warn">有未发布修改</span>
                                     )}
                                 </div>
-                                <div className="mono mt-1 text-[10.5px] text-[#5f728c]">
+                                <div className="mono mt-1 truncate text-[10.5px] text-faint">
                                     /blog/{post.slug} · {parseTags(post.tags).join(" / ") || "无标签"} ·{" "}
-                                    {post.readMinutes} min · {post.views} 阅读
+                                    {post.readMinutes} 分钟 · {post.views} 阅读
                                 </div>
                             </div>
-                            <Link
-                                href={`/admin/preview/blog/${post.slug}`}
-                                target="_blank"
-                                className="text-[11.5px] text-[#64748b] hover:text-brand"
-                            >
-                                预览 ↗
-                            </Link>
-                            <Link
-                                href={`/admin/posts/${post.id}`}
-                                className="rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim hover:text-fg"
-                            >
-                                编辑
-                            </Link>
-                            <TrashButton kind="post" id={post.id} version={post.editVersion} />
+                            <div className="flex shrink-0 items-center gap-2">
+                                <Link
+                                    href={`/admin/preview/blog/${post.slug}`}
+                                    target="_blank"
+                                    className="shrink-0 whitespace-nowrap px-1.5 text-[11.5px] text-faint transition-colors hover:text-brand"
+                                >
+                                    预览 ↗
+                                </Link>
+                                <Link
+                                    href={`/admin/posts/${post.id}`}
+                                    className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
+                                >
+                                    编辑
+                                </Link>
+                                {post.published && (
+                                    <WithdrawButton
+                                        kind="post"
+                                        id={post.id}
+                                        version={post.editVersion}
+                                        title={post.title}
+                                    />
+                                )}
+                                <TrashButton compact kind="post" id={post.id} version={post.editVersion} />
+                            </div>
                         </div>
                     ))}
+                    {posts.length === 0 && (
+                        <p className="px-5 py-8 text-center text-[12.5px] text-faint">
+                            还没有文章，从「导入文档」开始最快。
+                        </p>
+                    )}
                 </div>
             </section>
         </div>

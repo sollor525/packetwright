@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAuth, signOut } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { editGallery, findPage, kinds, writePage, type PageKind } from "@/lib/library/pages";
+import { editGallery, kinds, writePage, type PageKind } from "@/lib/library/pages";
+import { withdrawPage } from "@/lib/library/publish";
 import { imageFile } from "@/lib/library/media";
 import { addIntroductions } from "@/lib/library/templates";
 import { changeTrash } from "@/lib/library/trash";
+import { clearImageAccess } from "@/lib/library/image-access";
 import { MAX_ENTRY } from "@/lib/library/archive";
 
 /** 读取文本控件；缺少控件时使用指定默认值。 */
@@ -65,6 +67,7 @@ async function save(
     } catch (error) {
         return formError(error);
     }
+    clearImageAccess();
     revalidatePath("/", "layout");
     return { destination: destination + "?saved=1" + (kind === "doc" ? "#docs" : "") };
 }
@@ -172,39 +175,22 @@ export async function restoreRevision(_publish: boolean, fd: FormData) {
     }
 }
 
-/** 将页面撤回为草稿，留存公开版快照，父产品撤回后其手册也对访客隐藏。 */
-export async function unpublish(_publish: boolean, fd: FormData) {
+/** 把页面撤回到草稿：留存公开版快照，父产品撤回后其手册也对访客隐藏。 */
+export async function withdrawToDraft(
+    _state: { error?: string; ok?: boolean },
+    fd: FormData,
+): Promise<{ error?: string; ok?: boolean }> {
     await requireAuth();
-    const kind = kinds.parse(str(fd, "kind"));
-    const id = str(fd, "id");
     try {
-        const group = await prisma.$transaction(async (tx) => {
-            await tx.$executeRawUnsafe('UPDATE "Product" SET sort=sort WHERE 0');
-            const page = await findPage(tx, kind, id);
-            if (!page || page.deletedAt || page.editVersion !== str(fd, "editVersion"))
-                throw new Error("页面已变化，请刷新后核对。");
-            if (page.published) {
-                const gallery =
-                    kind === "product"
-                        ? await tx.screenshot.findMany({ where: { productId: id } })
-                        : undefined;
-                const revision = { ...page, gallery, draft: undefined };
-                await tx.revision.create({ data: { kind, pageId: id, snapshot: JSON.stringify(revision) } });
-                const update = {
-                    where: { id },
-                    data: { published: false, editVersion: crypto.randomUUID() },
-                };
-                if (kind === "product") await tx.product.update(update);
-                else if (kind === "doc") await tx.doc.update(update);
-                else await tx.post.update(update);
-            }
-            return "productId" in page ? page.productId : "";
-        });
-        revalidatePath("/", "layout");
-        return { destination: editor(kind, id, group) + "?saved=1" };
+        await prisma.$transaction((tx) =>
+            withdrawPage(tx, kinds.parse(str(fd, "kind")), str(fd, "id"), str(fd, "editVersion")),
+        );
     } catch (error) {
         return formError(error);
     }
+    clearImageAccess();
+    revalidatePath("/", "layout");
+    return { ok: true };
 }
 
 /** 数据移入回收站后可单独恢复。永久清除只接受回收站内经过确认的同一版本。 */
@@ -222,6 +208,7 @@ export async function trashAction(fd: FormData) {
     } catch (e) {
         message = e instanceof Error ? e.message : "回收操作失败。";
     }
+    clearImageAccess();
     revalidatePath("/", "layout");
     redirect(
         "/admin/maintenance?" +
@@ -271,6 +258,7 @@ export async function addShot(_publish: boolean, fd: FormData) {
                 str(fd, "editVersion"),
             );
         });
+        clearImageAccess();
         revalidatePath("/", "layout");
         return { destination: "/admin/products/" + productId + "?saved=1#shots" };
     } catch (error) {
@@ -291,6 +279,7 @@ export async function deleteShot(_publish: boolean, fd: FormData) {
             const gallery = editGallery(owner, owner.shots).filter((s) => s.id !== str(fd, "shotId"));
             await writePage(tx, "product", productId, { gallery }, false, str(fd, "editVersion"));
         });
+        clearImageAccess();
         revalidatePath("/", "layout");
         return { destination: "/admin/products/" + productId + "?saved=1#shots" };
     } catch (error) {

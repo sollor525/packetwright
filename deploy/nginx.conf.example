@@ -46,3 +46,8 @@ server {
         proxy_read_timeout 120s;
     }
 }
+
+# 证书签好后 certbot 会新增 443 的 server 块。
+# 请确认其中包含 http2 on;（Nginx 1.25.1 及以上）或 listen 443 ssl http2;（旧版本）。
+# 跨境访问时 HTTP/2 能让样式、脚本和配图并发传输，首屏差别很明显：
+#   curl -sI --http2 https://你的域名 | head -1     # 期望 HTTP/2 200

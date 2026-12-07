@@ -118,7 +118,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                                     {p.shots.map((s) => (
                                         <figure className="card overflow-hidden" key={s.id}>
                                             <a href={s.imageUrl} className="block">
-                                                <img className="w-full" src={s.imageUrl} alt={s.title} />
+                                                <img
+                                                    className="w-full"
+                                                    src={s.imageUrl}
+                                                    alt={s.title}
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                />
                                             </a>
                                             <figcaption className="border-t border-line px-5 py-4">
                                                 <span className="block text-[14px] font-medium text-fg">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import type { Metadata } from "next";
 import { routeSlug } from "@/lib/library/pages";
 import { prisma } from "@/lib/db";
@@ -29,12 +30,14 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     const post = await getPost(slug);
     if (!post || !post.published) notFound();
 
-    // 浏览量（轻量写，失败不影响渲染）
-    try {
-        await prisma.post.update({ where: { id: post.id }, data: { views: { increment: 1 } } });
-    } catch (error) {
-        console.error("记录文章阅读次数失败", post.id, error);
-    }
+    // 浏览量在响应发出后再记，避免每次打开文章都要先等一次写库。
+    after(async () => {
+        try {
+            await prisma.post.update({ where: { id: post.id }, data: { views: { increment: 1 } } });
+        } catch (error) {
+            console.error("记录文章阅读次数失败", post.id, error);
+        }
+    });
 
     const [prev, next] = await Promise.all([
         prisma.post.findFirst({

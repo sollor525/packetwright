@@ -121,6 +121,13 @@ sudo certbot --nginx -d example.com -d www.example.com
 ```
 
 3. 验证自动续期：`sudo certbot renew --dry-run`。
+4. 确认已启用 HTTP/2：
+
+```bash
+curl -sI --http2 https://你的域名 | head -1     # 期望 HTTP/2 200
+```
+
+若返回 `HTTP/1.1 200`，在 443 的 `server` 块里加一行 `http2 on;`（Nginx 1.25.1 及以上），或把 `listen 443 ssl` 改成 `listen 443 ssl http2`（旧版本），然后 `sudo nginx -t && sudo systemctl reload nginx`。跨境访问时每个请求大约有一个往返延迟，HTTP/2 让样式、脚本和配图并发传输，首屏会明显变快，这一项值得确认。
 
 没有域名也能用，直接 `http://公网IP`。此时 cookie 不带 `secure`，登录是正常的。
 

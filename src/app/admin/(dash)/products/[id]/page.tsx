@@ -8,6 +8,7 @@ import ProductForm from "@/components/admin/product-form";
 import History from "@/components/admin/history";
 import { Card, Field, Input, Select, Textarea } from "@/components/admin/ui";
 import TrashButton from "@/components/admin/trash-button";
+import WithdrawButton from "@/components/admin/withdraw-button";
 import { addShot, deleteShot, saveDoc } from "@/app/admin/actions";
 export const dynamic = "force-dynamic";
 
@@ -122,8 +123,13 @@ export default async function EditProduct({
             <Link className="text-brand" href="/admin">
                 ← 内容概览
             </Link>
-            <h1 className="text-2xl">{draft.name}</h1>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+                <span className={`tag ${product.published ? "!border-brand/40 !text-brand" : ""}`}>
+                    {product.published ? "访客可见" : "仅后台可见"}
+                </span>
+                <h1 className="text-2xl">{draft.name}</h1>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
                 <Link className="btn" href={preview}>
                     预览产品草稿
                 </Link>
@@ -133,6 +139,15 @@ export default async function EditProduct({
                 >
                     导入介绍或手册
                 </Link>
+                {product.published && (
+                    <WithdrawButton
+                        kind="product"
+                        id={product.id}
+                        version={product.editVersion}
+                        title={draft.name}
+                        size="md"
+                    />
+                )}
             </div>
             {sp.saved && <p role="status">已保存。</p>}
             {sp.error && <p role="alert">{sp.error}</p>}
@@ -153,8 +168,18 @@ export default async function EditProduct({
                             预览手册草稿
                         </Link>
                         <DocForm productId={id} current={d} />
+                        <div className="my-3 flex flex-wrap items-center gap-3">
+                            {d.published && (
+                                <WithdrawButton
+                                    kind="doc"
+                                    id={d.id}
+                                    version={d.editVersion}
+                                    title={d.title}
+                                />
+                            )}
+                            <TrashButton kind="doc" id={d.id} version={d.editVersion} />
+                        </div>
                         <History kind="doc" id={d.id} published={d.published} version={d.editVersion} />
-                        <TrashButton kind="doc" id={d.id} version={d.editVersion} />
                     </details>
                 ))}
                 <details>

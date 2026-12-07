@@ -9,6 +9,7 @@ export default function TrashButton({
     operation = "remove",
     title = "",
     docs = 0,
+    compact = false,
 }: {
     /** 页面用途。 */ kind: PageKind;
     /** 页面编号。 */ id: string;
@@ -16,9 +17,13 @@ export default function TrashButton({
     /** 回收、恢复或最终清除。 */ operation?: "remove" | "restore" | "purge";
     /** 确认用名称。 */ title?: string;
     /** 子手册数量。 */ docs?: number;
+    /** 列表中用与其他小按钮一致的高度。 */ compact?: boolean;
 }) {
+    const target = compact
+        ? "shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
+        : "btn";
     return (
-        <form action={trashAction} className="inline-block">
+        <form action={trashAction} className="inline-block shrink-0">
             <input type="hidden" name="kind" value={kind} />
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="editVersion" value={version} />
@@ -33,7 +38,7 @@ export default function TrashButton({
                     <button className="btn">确认永久删除</button>
                 </details>
             ) : (
-                <button className="btn" type="submit">
+                <button className={target} type="submit">
                     {operation === "restore" ? "恢复为草稿" : "移入回收站"}
                 </button>
             )}

@@ -48,10 +48,10 @@ export function toDateInput(d: Date | string) {
 }
 
 export const ACCENTS: Record<string, { text: string; ring: string; glow: string; dot: string }> = {
-  cyan: { text: "#2ee6c8", ring: "rgba(46,230,200,0.35)", glow: "rgba(46,230,200,0.14)", dot: "#2ee6c8" },
-  violet: { text: "#8b9cff", ring: "rgba(124,140,255,0.35)", glow: "rgba(124,140,255,0.14)", dot: "#8b9cff" },
-  amber: { text: "#ffb84d", ring: "rgba(255,184,77,0.35)", glow: "rgba(255,184,77,0.14)", dot: "#ffb84d" },
-  rose: { text: "#ff8a9b", ring: "rgba(255,107,129,0.35)", glow: "rgba(255,107,129,0.14)", dot: "#ff8a9b" },
+  cyan: { text: "#2fd4b4", ring: "rgba(47,212,180,0.32)", glow: "rgba(47,212,180,0.13)", dot: "#2fd4b4" },
+  violet: { text: "#8494ff", ring: "rgba(132,148,255,0.32)", glow: "rgba(132,148,255,0.13)", dot: "#8494ff" },
+  amber: { text: "#f5b25c", ring: "rgba(245,178,92,0.32)", glow: "rgba(245,178,92,0.13)", dot: "#f5b25c" },
+  rose: { text: "#ff8a9b", ring: "rgba(255,114,136,0.32)", glow: "rgba(255,114,136,0.13)", dot: "#ff8a9b" },
 };
 
 export function accent(name?: string | null) {

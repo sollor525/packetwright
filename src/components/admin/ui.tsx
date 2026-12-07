@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export const inputCls =
-  "w-full rounded-lg border border-line-2 bg-[#080e19] px-3 py-2 text-[13px] text-fg outline-none transition-colors placeholder:text-[#42536b] focus:border-brand/60";
+  "w-full rounded-lg border border-line-2 bg-ink-2 px-3 py-2 text-[13px] text-fg outline-none transition-colors placeholder:text-faint hover:border-line-3 focus:border-brand/60 focus:ring-2 focus:ring-brand/15";
 
 export function Field({
   label,
@@ -16,9 +16,9 @@ export function Field({
 }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mono block text-[10.5px] tracking-[0.14em] text-faint">{label}</span>
+      <span className="block text-[11.5px] font-medium text-dim">{label}</span>
       <div className="mt-1.5">{children}</div>
-      {hint && <span className="mt-1 block text-[10.5px] text-[#4d5d75]">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-[11px] leading-5 text-faint">{hint}</span>}
     </label>
   );
 }
@@ -61,11 +61,11 @@ export function Card({
   id?: string;
 }) {
   return (
-    <section id={id} className="scroll-mt-20 rounded-xl border border-line bg-[#0b1220]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+    <section id={id} className="scroll-mt-20 overflow-hidden rounded-xl border border-line bg-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
         <div>
           <h2 className="text-[14px] font-semibold text-fg">{title}</h2>
-          {desc && <p className="mt-0.5 text-[11.5px] text-[#64748b]">{desc}</p>}
+          {desc && <p className="mt-0.5 text-[11.5px] text-faint">{desc}</p>}
         </div>
         {action}
       </div>

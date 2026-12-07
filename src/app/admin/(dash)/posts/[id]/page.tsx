@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import PostForm from "@/components/admin/post-form";
 import { draftView } from "@/lib/library/pages";
 import History from "@/components/admin/history";
+import WithdrawButton from "@/components/admin/withdraw-button";
 import AdminNotice from "@/components/admin/notice";
 
 export const dynamic = "force-dynamic";
@@ -29,13 +30,26 @@ export default async function EditPostPage({
                 </Link>
                 <span className="text-[#2a3648]">/</span>
                 <h1 className="max-w-xl truncate text-[20px] font-semibold text-fg">{post.title}</h1>
-                <Link
-                    href={`/admin/preview/blog/${post.slug}`}
-                    target="_blank"
-                    className="ml-auto text-[12px] text-[#64748b] hover:text-brand"
-                >
-                    前台预览 ↗
-                </Link>
+                <span className={`tag ${post.published ? "!border-brand/40 !text-brand" : ""}`}>
+                    {post.published ? "访客可见" : "草稿"}
+                </span>
+                <div className="ml-auto flex items-center gap-3">
+                    <Link
+                        href={`/admin/preview/blog/${post.slug}`}
+                        target="_blank"
+                        className="text-[12px] text-[#64748b] hover:text-brand"
+                    >
+                        前台预览 ↗
+                    </Link>
+                    {post.published && (
+                        <WithdrawButton
+                            kind="post"
+                            id={post.id}
+                            version={post.editVersion}
+                            title={post.title}
+                        />
+                    )}
+                </div>
             </div>
 
             <AdminNotice saved={sp?.saved} err={sp?.err} />

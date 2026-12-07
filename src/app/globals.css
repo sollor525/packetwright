@@ -6,20 +6,21 @@
   --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas,
     "Liberation Mono", monospace;
 
-  --color-ink: #05070e;
-  --color-ink-2: #080d18;
-  --color-panel: #0b1220;
-  --color-panel-2: #0e1626;
-  --color-line: #1b2537;
-  --color-line-2: #26334a;
-  --color-line-3: #34455f;
-  --color-fg: #e9eefb;
-  --color-dim: #94a4bf;
-  --color-faint: #64748b;
-  --color-brand: #2ee6c8;
-  --color-brand-2: #7c8cff;
-  --color-warn: #ffb84d;
-  --color-danger: #ff6b81;
+  /* 底色抬离纯黑，长时间阅读不刺眼；层与层之间靠明度差区分 */
+  --color-ink: #0b0f17;
+  --color-ink-2: #070b12;
+  --color-panel: #111823;
+  --color-panel-2: #151d2a;
+  --color-line: #1e2735;
+  --color-line-2: #2a3547;
+  --color-line-3: #3a4861;
+  --color-fg: #edf1f8;
+  --color-dim: #9dafc6;
+  --color-faint: #6e8098;
+  --color-brand: #2fd4b4;
+  --color-brand-2: #8494ff;
+  --color-warn: #f5b25c;
+  --color-danger: #ff7288;
 }
 
 * {
@@ -39,8 +40,20 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* 页面底色加一层极淡的光，避免整屏纯色显得沉闷 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 50% at 50% -10%, rgba(47, 212, 180, 0.07), transparent 70%),
+    radial-gradient(50% 40% at 90% 0%, rgba(132, 148, 255, 0.05), transparent 72%);
+}
+
 ::selection {
-  background: rgba(46, 230, 200, 0.25);
+  background: rgba(47, 212, 180, 0.22);
   color: #fff;
 }
 
@@ -50,23 +63,23 @@ body {
   height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #05070e;
+  background: var(--color-ink-2);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e2a3e;
+  background: #232e3f;
   border-radius: 8px;
-  border: 2px solid #05070e;
+  border: 2px solid var(--color-ink-2);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2c3c56;
+  background: #33415a;
 }
 
 @layer utilities {
   .shell {
     width: 100%;
-    max-width: 1200px;
+    max-width: 1160px;
     margin-inline: auto;
-    padding-inline: 32px;
+    padding-inline: 28px;
   }
   @media (max-width: 640px) {
     .shell {
@@ -84,14 +97,14 @@ body {
     align-items: center;
     gap: 10px;
     font-family: var(--font-mono);
-    font-size: 11.5px;
-    letter-spacing: 0.2em;
+    font-size: 11px;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--color-brand);
   }
   .eyebrow::before {
     content: "";
-    width: 18px;
+    width: 16px;
     height: 1px;
     background: currentColor;
     opacity: 0.6;
@@ -99,10 +112,10 @@ body {
 
   /* 页面主标题：字号随屏幕宽度平滑变化，避免大屏过小、小屏过大 */
   .display-title {
-    font-size: clamp(30px, 4.2vw, 44px);
-    font-weight: 650;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
+    font-size: clamp(31px, 4.2vw, 50px);
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: -0.025em;
     color: var(--color-fg);
     text-wrap: balance;
   }
@@ -111,10 +124,10 @@ body {
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 600;
     line-height: 1.4;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.012em;
     color: var(--color-fg);
   }
   /* 标题前的品牌色竖条，替代重复的英文小标签 */
@@ -124,14 +137,14 @@ body {
     width: 3px;
     height: 1.05em;
     border-radius: 2px;
-    background: linear-gradient(180deg, #2ee6c8, #7c8cff);
+    background: linear-gradient(180deg, var(--color-brand), var(--color-brand-2));
   }
 
   /* 标题下方的说明文字，限制行宽让阅读更轻松 */
   .lead {
-    max-width: 62ch;
-    font-size: 16px;
-    line-height: 1.85;
+    max-width: 60ch;
+    font-size: 16.5px;
+    line-height: 1.8;
     color: var(--color-dim);
   }
 
@@ -139,33 +152,40 @@ body {
   .prose-text {
     font-size: 15.5px;
     line-height: 1.9;
-    color: #c2cfe4;
+    color: #c3cfe2;
   }
 
   .grid-lines {
     background-image: linear-gradient(
         to right,
-        rgba(148, 164, 191, 0.07) 1px,
+        rgba(157, 175, 198, 0.06) 1px,
         transparent 1px
       ),
-      linear-gradient(to bottom, rgba(148, 164, 191, 0.07) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 78%);
+      linear-gradient(to bottom, rgba(157, 175, 198, 0.06) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse 78% 60% at 50% 0%, #000 28%, transparent 76%);
   }
 
   .card {
     position: relative;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.014));
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.008));
     border: 1px solid var(--color-line);
-    border-radius: 14px;
-    transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease,
-      background-color 0.25s ease;
+    border-radius: 16px;
+    transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease,
+      background-color 0.22s ease;
   }
 
   .card-hover:hover {
-    border-color: rgba(46, 230, 200, 0.4);
-    transform: translateY(-3px);
-    box-shadow: 0 20px 46px -24px rgba(46, 230, 200, 0.38);
+    border-color: var(--color-line-3);
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.9);
+  }
+
+  /* 后台等处的实心面板 */
+  .panel {
+    background: var(--color-panel);
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
   }
 
   /* 卡片顶部的一线高光，让平面卡片有层次 */
@@ -175,8 +195,8 @@ body {
     inset-inline: 18px;
     top: -1px;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(46, 230, 200, 0.45), transparent);
-    opacity: 0.7;
+    background: linear-gradient(90deg, transparent, rgba(47, 212, 180, 0.4), transparent);
+    opacity: 0.6;
     pointer-events: none;
   }
 
@@ -184,13 +204,13 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 10px;
+    padding: 2px 9px;
     border-radius: 999px;
     border: 1px solid var(--color-line-2);
     background: rgba(255, 255, 255, 0.03);
     font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.04em;
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
     color: var(--color-dim);
     white-space: nowrap;
   }
@@ -199,23 +219,24 @@ body {
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    height: 34px;
-    padding-inline: 16px;
+    gap: 7px;
+    height: 33px;
+    padding-inline: 15px;
     border-radius: 999px;
     border: 1px solid var(--color-line-2);
-    background: rgba(255, 255, 255, 0.025);
+    background: rgba(255, 255, 255, 0.022);
     font-size: 13px;
     color: var(--color-dim);
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
+    cursor: pointer;
   }
   .chip:hover {
     border-color: var(--color-line-3);
     color: var(--color-fg);
   }
   .chip-active {
-    border-color: rgba(46, 230, 200, 0.45);
-    background: rgba(46, 230, 200, 0.1);
+    border-color: rgba(47, 212, 180, 0.42);
+    background: rgba(47, 212, 180, 0.09);
     color: var(--color-brand);
   }
 
@@ -224,40 +245,41 @@ body {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 42px;
-    padding-inline: 20px;
+    height: 40px;
+    padding-inline: 18px;
     border-radius: 10px;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 500;
-    transition: all 0.2s ease;
+    transition: all 0.18s ease;
     border: 1px solid var(--color-line-2);
     color: var(--color-fg);
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(255, 255, 255, 0.028);
     cursor: pointer;
     white-space: nowrap;
   }
   .btn:hover {
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.06);
     border-color: var(--color-line-3);
   }
 
   .btn-lg {
-    height: 48px;
-    padding-inline: 26px;
-    font-size: 15px;
-    border-radius: 12px;
+    height: 46px;
+    padding-inline: 24px;
+    font-size: 14.5px;
+    border-radius: 11px;
   }
 
   .btn-primary {
-    background: linear-gradient(120deg, #2ee6c8, #6ee7ff 55%, #7c8cff);
-    color: #04120f;
-    border: none;
+    background: var(--color-brand);
+    color: #04211c;
+    border: 1px solid transparent;
     font-weight: 600;
-    box-shadow: 0 10px 30px -14px rgba(46, 230, 200, 0.85);
+    box-shadow: 0 10px 26px -16px rgba(47, 212, 180, 0.8);
   }
   .btn-primary:hover {
-    filter: brightness(1.07);
-    background: linear-gradient(120deg, #2ee6c8, #6ee7ff 55%, #7c8cff);
+    background: #43e3c3;
+    border-color: transparent;
+    filter: none;
   }
 
   .hairline {
@@ -266,10 +288,10 @@ body {
   }
 
   .glow-cyan {
-    background: radial-gradient(circle at 50% 50%, rgba(46, 230, 200, 0.16), transparent 68%);
+    background: radial-gradient(circle at 50% 50%, rgba(47, 212, 180, 0.13), transparent 68%);
   }
   .glow-violet {
-    background: radial-gradient(circle at 50% 50%, rgba(124, 140, 255, 0.16), transparent 68%);
+    background: radial-gradient(circle at 50% 50%, rgba(132, 148, 255, 0.13), transparent 68%);
   }
 
   /* 页面顶部背景：网格 + 两团柔光，避免大面积纯黑 */
@@ -282,17 +304,26 @@ body {
     position: absolute;
     inset-inline: 0;
     top: 0;
-    height: 460px;
+    height: 420px;
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(60% 90% at 18% 0%, rgba(46, 230, 200, 0.1), transparent 70%),
-      radial-gradient(50% 80% at 86% 4%, rgba(124, 140, 255, 0.1), transparent 72%);
-    mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+      radial-gradient(55% 85% at 20% 0%, rgba(47, 212, 180, 0.08), transparent 70%),
+      radial-gradient(45% 70% at 84% 2%, rgba(132, 148, 255, 0.07), transparent 72%);
+    mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+  }
+
+  /* 数据统计的数值 */
+  .stat-value {
+    font-variant-numeric: tabular-nums;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-fg);
   }
 
   .fade-up {
-    animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 

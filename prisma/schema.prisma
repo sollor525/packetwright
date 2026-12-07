@@ -65,6 +65,12 @@ model Product {
     createdAt   DateTime @default(now())
     /// 产品记录最近写入的时间。
     updatedAt   DateTime @updatedAt
+
+    /// 首页与产品列表按公开状态和排序读取，建立组合索引避免全表扫描。
+    /// 索引不包含 deletedAt：旧版备份还原时会删除该列，SQLite 不允许删被索引引用的列。
+    @@index([published, sort])
+    /// 首页只取已公开且设为首页展示的产品。
+    @@index([featured, published])
 }
 
 /// 产品手册 / 部署文档 / API 参考
@@ -102,6 +108,8 @@ model Doc {
     /// 移入回收站的时间，留空表示当前可编辑。
     deletedAt DateTime?
     @@unique([productId, slug])
+    /// 手册目录按所属产品、公开状态与排序读取。
+    @@index([productId, published, sort])
 }
 
 /// 产品界面截图
@@ -120,6 +128,9 @@ model Screenshot {
     imageUrl  String
     /// 列表排序，数字较小的项目靠前。
     sort      Int     @default(0)
+
+    /// 产品详情页按产品读取图册并排序。
+    @@index([productId, sort])
 }
 
 /// 技术博客
@@ -156,6 +167,9 @@ model Post {
     publishedAt DateTime @default(now())
     /// 累计公开阅读次数，后台预览不计数。
     views       Int      @default(0)
+
+    /// 文章列表按公开状态和发布日期读取。
+    @@index([published, publishedAt])
 }
 
 /// 发布前被替换的可编辑内容，每条记录归属于一个产品、手册或文章。
