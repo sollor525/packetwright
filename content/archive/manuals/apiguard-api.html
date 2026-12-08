@@ -1,0 +1,70 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>开放 API · APIGuard</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{overflow:auto}table{border-collapse:collapse}td,th{padding:.4em;border:1px solid #999}</style><main class="html-doc"><h1>开放 API · APIGuard</h1><h2 id="认证">认证</h2>
+<pre><code class="language-http">POST /api/v1/auth/token
+Content-Type: application/json
+
+{ "client_id": "ci-pipeline", "client_secret": "..." }
+</code></pre>
+<p>响应：</p>
+<pre><code class="language-json">{ "access_token": "eyJhbGciOi...", "expires_in": 3600, "scope": "inventory:read events:read" }
+</code></pre>
+<h2 id="接口清单">接口清单</h2>
+<h3 id="查询-api-清单">查询 API 清单</h3>
+<pre><code class="language-http">GET /api/v1/inventory?ns=prod-payment&amp;shadow=true&amp;limit=200
+</code></pre>
+<pre><code class="language-json">{
+  "total": 2,
+  "items": [
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/reindex",
+      "calls_24h": 28914,
+      "p99_ms": 412,
+      "documented": false,
+      "first_seen": "2026-09-02T11:20:00Z",
+      "risk": "high"
+    }
+  ]
+}
+</code></pre>
+<h3 id="查询事件">查询事件</h3>
+<pre><code class="language-http">GET /api/v1/events?rule=api-bola-enumeration&amp;from=2026-11-01&amp;to=2026-11-20
+</code></pre>
+<h3 id="下发策略">下发策略</h3>
+<pre><code class="language-http">POST /api/v1/policies
+Content-Type: application/yaml
+
+&lt;policy.yaml 内容&gt;
+</code></pre>
+<p>策略下发是<strong>灰度生效</strong>的：先在新版本 agent 上生效 10%，观察 5 分钟误报率，再全量。这个行为可以通过 <code>?rollout=immediate</code> 强制关闭，但不建议在生产使用。</p>
+<h2 id="错误码">错误码</h2>
+<div class="html-doc-table"><table>
+<thead>
+<tr>
+<th>状态码</th>
+<th>code</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>INVALID_POLICY</code></td>
+<td>策略语法错误，<code>detail</code> 里有行号</td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>TOKEN_EXPIRED</code></td>
+<td>token 过期，重新获取</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>SCOPE_CONFLICT</code></td>
+<td>命名空间已被其他 agent 声明</td>
+</tr>
+<tr>
+<td>429</td>
+<td><code>RATE_LIMITED</code></td>
+<td>超过 600 req/min</td>
+</tr>
+</tbody>
+</table></div></main></html>

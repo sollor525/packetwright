@@ -5,10 +5,10 @@ import { SITE_EMAIL, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
     title: "关于本站",
-    description: "了解 Packetwright 产品介绍和手册的阅读方式。",
+    description: "Packetwright 是一个个人站点，放作者自己做的网络与安全项目，以及相关的技术笔记。",
 };
 
-/** 引导初次接触网络安全的访客按问题选产品，再从相应产品页进入手册。 */
+/** 说明这个站是什么、作者在做什么、站上有什么、怎么联系。 */
 export default function AboutPage() {
     return (
         <div className="page-backdrop">
@@ -18,41 +18,49 @@ export default function AboutPage() {
                 <header className="max-w-3xl">
                     <h1 className="display-title">关于 {SITE_NAME}</h1>
                     <p className="lead mt-5">
-                        这里介绍一组网络安全产品。你可以从工作中遇到的问题出发，了解每款工具能看见什么、可以采取哪些行动。
+                        这是一个个人站点。我把自己做过的项目和踩过的坑放在这里，不为卖东西，只为把东西讲清楚。
                     </p>
                 </header>
 
                 <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-14">
                     <article className="space-y-10">
                         <section>
-                            <h2 className="section-title">怎样找到合适的产品？</h2>
+                            <h2 className="section-title">这里是什么</h2>
                             <p className="prose-text mt-3">
-                                想核对业务系统在交换哪些数据，可以看接口相关产品。要调查网络里的异常连接，可以看入侵检测类产品。要控制哪些连接可以通过，则可以看网关的介绍。
+                                一个自己写、自己维护的站点。没有编辑流程，也没有投稿入口；所有内容都由一个人写，写完就发。因此这里的说法只代表我个人的判断，不是任何厂商的官方口径。
                             </p>
-                            <Link className="btn btn-primary mt-5" href="/products">
-                                浏览产品介绍
-                                <ArrowRight className="h-4 w-4" />
-                            </Link>
                         </section>
 
                         <section className="border-t border-line pt-8">
-                            <h2 className="section-title">在哪里看具体用法？</h2>
+                            <h2 className="section-title">我在做什么</h2>
                             <p className="prose-text mt-3">
-                                进入产品介绍后，可以查看作者发布的手册和配图。博客另行收录关于产品及其使用场景的文章。
+                                主要方向是网络数据面与流量安全：数据包怎么被高效转发、流量里能看出什么、发现异常之后能做什么处置。平时打交道最多的是 VPP、AF_XDP、DPDK 这类数据面技术，以及流量分析与检测规则的落地。
                             </p>
-                            <Link
-                                href="/blog"
-                                className="mt-4 inline-flex items-center gap-1.5 text-[14px] text-brand transition-opacity hover:opacity-80"
-                            >
-                                阅读博客
-                                <ArrowRight className="h-3.5 w-3.5" />
-                            </Link>
+                            <p className="prose-text mt-3">
+                                站上的项目都是在这个方向上的尝试，规模不大，但都跑起来过，也都留下了实测数据。
+                            </p>
+                        </section>
+
+                        <section className="border-t border-line pt-8">
+                            <h2 className="section-title">站上有什么</h2>
+                            <p className="prose-text mt-3">
+                                两类内容。一是项目：每个项目一页，讲清它解决什么问题、界面长什么样、现在是什么状态。二是技术笔记：把测试过程、性能数据和排查经历写下来，别人少走一步弯路就算没白写。
+                            </p>
+                            <div className="mt-5 flex flex-wrap gap-3">
+                                <Link className="btn btn-primary" href="/projects">
+                                    浏览项目
+                                    <ArrowRight className="h-4 w-4" />
+                                </Link>
+                                <Link className="btn" href="/blog">
+                                    读技术笔记
+                                </Link>
+                            </div>
                         </section>
 
                         <section id="contact" className="border-t border-line pt-8">
-                            <h2 className="section-title">联系作者</h2>
+                            <h2 className="section-title">联系</h2>
                             <p className="prose-text mt-3">
-                                对产品、手册或文章有疑问，可以直接写信。邮件里写清楚你关心的产品和使用场景，回复会更快。
+                                对某个项目、某篇文章有疑问，或者发现写错了，直接写信给我就行。说清你关心的是哪一篇、哪个环节，回复会更快。
                             </p>
                             <a className="btn mt-5" href={`mailto:${SITE_EMAIL}`}>
                                 <MailIcon className="h-4 w-4" />
@@ -80,13 +88,13 @@ export default function AboutPage() {
                             <div className="mono text-[11px] tracking-[0.18em] text-faint">站内入口</div>
                             <ul className="mt-4 space-y-2.5 text-[13.5px] text-dim">
                                 <li>
-                                    <Link href="/products" className="transition-colors hover:text-brand">
-                                        产品介绍
+                                    <Link href="/projects" className="transition-colors hover:text-brand">
+                                        项目
                                     </Link>
                                 </li>
                                 <li>
                                     <Link href="/blog" className="transition-colors hover:text-brand">
-                                        技术博客
+                                        技术笔记
                                     </Link>
                                 </li>
                                 <li>

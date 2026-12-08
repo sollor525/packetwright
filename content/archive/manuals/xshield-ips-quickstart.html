@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>快速开始 · XShield IPS</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{overflow:auto}table{border-collapse:collapse}td,th{padding:.4em;border:1px solid #999}</style><main class="html-doc"><h1>快速开始 · XShield IPS</h1><h2 id="1-硬件与接线">1. 硬件与接线</h2>
+<p>最少三个网口：1 个管理口 + 2 个业务口（一进一出）。业务口必须是同一型号网卡，否则桥接性能会打折。</p>
+<pre><code class="language-text">管理口 eth0: 10.0.8.21/24  (Web 控制台 8443)
+业务口 eth1: 无 IP，接上联
+业务口 eth2: 无 IP，接下联
+</code></pre>
+<h2 id="2-安装">2. 安装</h2>
+<pre><code class="language-bash">curl -fsSL https://get.xshield.io/install.sh | sudo bash -s -- --iface-pair eth1,eth2
+</code></pre>
+<p>安装器会：创建透明桥 <code>br-xshield</code>、关闭 eth1/eth2 的 IPv6、写入 bypass 看门狗、启动 <code>xshieldd</code>。</p>
+<h2 id="3-首次配置">3. 首次配置</h2>
+<p>浏览器访问 <code>https://10.0.8.21:8443</code>，四步向导：</p>
+<ol>
+<li><strong>许可与模式</strong>：选择 inline / tap / span；</li>
+<li><strong>规则集</strong>：推荐"平衡"（12,800 条，误报率 &lt; 0.5%）；</li>
+<li><strong>网络段</strong>：填入受保护网段，例如 <code>10.0.0.0/16</code>、<code>172.16.0.0/12</code>；</li>
+<li><strong>处置动作</strong>：高风险 drop、中风险 reject、低风险 alert。</li>
+</ol>
+<h2 id="4-验证防护生效">4. 验证防护生效</h2>
+<p>用一个安全的测试规则验证链路是否在 inline 通路上：</p>
+<pre><code class="language-bash"># 在被保护网段的一台机器上执行
+curl -s "http://testmynids.org/uid/index.html"
+</code></pre>
+<p>控制台「告警」页应出现 <code>GPL ATTACK_RESPONSE id check returned root</code>，说明流量确实经过了检测引擎。</p>
+<h2 id="5-bypass-自测">5. Bypass 自测</h2>
+<pre><code class="language-bash">sudo systemctl stop xshieldd
+# 观察业务侧 ping 是否中断（预期：不中断）
+ping -c 3 10.0.1.1
+sudo systemctl start xshieldd
+</code></pre>
+<p>如果 stop 之后业务断了，说明 bypass 看门狗没有正确接管，立刻检查：</p>
+<pre><code class="language-bash">xshield-cli bypass status
+# 期望输出：watchdog: armed, last_heartbeat: 0.2s ago, state: bypass
+</code></pre></main></html>

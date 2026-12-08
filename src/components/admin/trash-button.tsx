@@ -1,14 +1,13 @@
 import { trashAction } from "@/app/admin/actions";
 import type { PageKind } from "@/lib/library/pages";
 
-/** 回收操作带原记录版本；永久删除另外列出受影响手册数并要求确认。 */
+/** 回收操作带原记录版本；永久删除另外要求勾选确认。 */
 export default function TrashButton({
     kind,
     id,
     version,
     operation = "remove",
     title = "",
-    docs = 0,
     compact = false,
 }: {
     /** 页面用途。 */ kind: PageKind;
@@ -16,7 +15,6 @@ export default function TrashButton({
     /** 列表所见版本。 */ version: string;
     /** 回收、恢复或最终清除。 */ operation?: "remove" | "restore" | "purge";
     /** 确认用名称。 */ title?: string;
-    /** 子手册数量。 */ docs?: number;
     /** 列表中用与其他小按钮一致的高度。 */ compact?: boolean;
 }) {
     const target = compact
@@ -32,8 +30,7 @@ export default function TrashButton({
                 <details>
                     <summary>永久删除</summary>
                     <label className="block">
-                        <input type="checkbox" name="confirmed" required /> 确认永久删除《{title}》
-                        {kind === "product" ? "及其 " + docs + " 篇手册" : ""}和修订历史
+                        <input type="checkbox" name="confirmed" required /> 确认永久删除《{title}》及其修订历史
                     </label>
                     <button className="btn">确认永久删除</button>
                 </details>

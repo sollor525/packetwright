@@ -5,4 +5,4 @@ export const SITE_EMAIL = "sollor525@hotmail.com";
 export const SITE_NAME = "Packetwright";
 
 /** 页脚与关于页共用的站点简介。 */
-export const SITE_TAGLINE = "网络安全产品介绍、使用手册与技术博客。";
+export const SITE_TAGLINE = "个人项目与技术笔记：网络数据面、流量分析与安全。";

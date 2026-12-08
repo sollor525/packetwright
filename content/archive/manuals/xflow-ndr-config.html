@@ -1,0 +1,108 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配置与规则参考 · XFlow NDR</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{overflow:auto}table{border-collapse:collapse}td,th{padding:.4em;border:1px solid #999}</style><main class="html-doc"><h1>配置与规则参考 · XFlow NDR</h1><h2 id="配置文件结构">配置文件结构</h2>
+<p>主配置 <code>/etc/xflow/xflow.yaml</code>，支持环境变量覆盖（<code>XFLOW_</code> 前缀）。</p>
+<pre><code class="language-yaml">capture:
+  mode: af_xdp          # af_xdp | dpdk | pcap
+  interfaces:
+    - name: enp3s0f0
+      queues: [0, 1, 2, 3]
+      snaplen: 1536
+  pcap:
+    ring_size_gb: 200
+    slice_bytes: 2097152
+
+detect:
+  ruleset: /etc/xflow/rules/*.rules
+  workers: 8
+  hyperscan:
+    scratch_size: 65536
+
+storage:
+  clickhouse:
+    url: http://127.0.0.1:8123
+    database: xflow
+    batch_rows: 50000
+
+alert:
+  sinks:
+    - type: kafka
+      brokers: ["kafka-01:9092"]
+      topic: xflow.alerts
+    - type: webhook
+      url: https://soar.internal/api/hook
+      secret: ${XFLOW_WEBHOOK_SECRET}
+</code></pre>
+<h2 id="关键参数说明">关键参数说明</h2>
+<div class="html-doc-table"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>默认值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>capture.snaplen</code></td>
+<td>1536</td>
+<td>抓包截断长度，调大可保留完整 payload，但落盘量线性上升</td>
+</tr>
+<tr>
+<td><code>capture.pcap.ring_size_gb</code></td>
+<td>200</td>
+<td>环形缓冲总容量，写满后覆盖最旧切片</td>
+</tr>
+<tr>
+<td><code>detect.workers</code></td>
+<td>CPU/2</td>
+<td>建议等于绑定的物理核数，超线程无收益</td>
+</tr>
+<tr>
+<td><code>storage.batch_rows</code></td>
+<td>50000</td>
+<td>ClickHouse 批量写入行数，过小会打爆 part 数量</td>
+</tr>
+<tr>
+<td><code>alert.cooldown</code></td>
+<td>300</td>
+<td>同规则同源告警抑制窗口（秒）</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="自定义检测规则">自定义检测规则</h2>
+<p>兼容 Suricata 语法，额外支持 <code>xflow.</code> 富化关键字：</p>
+<pre><code class="language-text">alert tcp any any -&gt; $HOME_NET 445 (
+  msg:"SMB 横向移动 - 异常会话建立";
+  flow:established,to_server;
+  content:"|ff|SMB"; depth:8;
+  xflow.asset_role: "domain_controller";
+  xflow.alert_severity: high;
+  sid:1000042; rev:3;
+)
+</code></pre>
+<h2 id="lua-插件">Lua 插件</h2>
+<p><code>plugins/</code> 下的 Lua 脚本会在每个流关闭时被调用，可以做自定义打分：</p>
+<pre><code class="language-lua">function on_flow_close(flow)
+  local score = 0
+  if flow.bytes_out &gt; 50 * 1024 * 1024 and flow.duration &lt; 30 then
+    score = score + 40          -- 短时间大流量外发
+  end
+  if flow.ja4 and suspicious_ja4[flow.ja4] then
+    score = score + 35
+  end
+  if score &gt;= 60 then
+    emit_alert{
+      type = "data_exfil_suspect",
+      severity = "high",
+      score = score,
+      flow = flow.id,
+    }
+  end
+end
+</code></pre>
+<h2 id="开放-api">开放 API</h2>
+<pre><code>GET  /api/v1/flows?src=10.0.0.0/8&amp;proto=tls&amp;limit=100
+GET  /api/v1/alerts?severity=high&amp;since=2026-11-01T00:00:00Z
+GET  /api/v1/assets/{ip}
+POST /api/v1/pcap/slice      # body: { flow_id, before_ms, after_ms }
+</code></pre>
+<p>鉴权使用 <code>Authorization: Bearer &lt;token&gt;</code>，token 在「系统设置 → API 密钥」生成，支持按 scope 限制（<code>flows:read</code>、<code>alerts:read</code>、<code>pcap:read</code>）。</p></main></html>

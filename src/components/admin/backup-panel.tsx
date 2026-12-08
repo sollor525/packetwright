@@ -82,7 +82,7 @@ export default function BackupPanel({ settings, files }: { settings: Settings; f
     }
     return (
         <div className="space-y-4">
-            <Card title="整站备份" desc="包含产品、手册、文章、历史版本和本站保存的图片。">
+            <Card title="整站备份" desc="包含项目、文章、历史版本和本站保存的图片。">
                 <button
                     disabled={busy}
                     type="button"
@@ -167,9 +167,8 @@ export default function BackupPanel({ settings, files }: { settings: Settings; f
                 {inspection && (
                     <div className="mt-4 space-y-3">
                         <p>
-                            将恢复 {inspection.counts.Product} 个产品、{inspection.counts.Doc} 篇手册、
-                            {inspection.counts.Post} 篇文章、{inspection.counts.Media} 张本站图片和{" "}
-                            {inspection.counts.Revision} 个历史版本。
+                            将恢复 {inspection.counts.Product} 个项目、{inspection.counts.Post} 篇文章、
+                            {inspection.counts.Media} 张本站图片和 {inspection.counts.Revision} 个历史版本。
                         </p>
                         {inspection.warnings.length > 0 && (
                             <div role="alert">

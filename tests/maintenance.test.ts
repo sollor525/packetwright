@@ -50,7 +50,7 @@ async function imported(files: PackageFiles, options: unknown) {
     return p.plan.pages[0];
 }
 
-test("不同粘贴稿、分批同名手册各自新建，显式更新保留网址", async () => {
+test("不同粘贴稿、分批同名文章各自新建，显式更新保留网址", async () => {
     const first = await imported(file("pasted.md", "# 第一份独立稿"), { pasted: true });
     const second = await imported(file("pasted.md", "# 第二份独立稿"), { pasted: true });
     const repeated = await imported(file("pasted.md", "# 第一份独立稿"), { pasted: true });
@@ -72,7 +72,9 @@ test("不同粘贴稿、分批同名手册各自新建，显式更新保留网�
         choices: { "新版.md": { target: a.url } },
     });
     assert.equal(update.url, a.url);
-    assert.equal(await db.doc.count({ where: { product: { slug: "manuals" } } }), 2);
+    // 两篇同名文件各自留下独立文章；更新版只改其中一篇，另一篇仍在。
+    const slugs = [a.url, b.url].map((u) => u.slice("/blog/".length));
+    assert.equal(await db.post.count({ where: { slug: { in: slugs } } }), 2);
     const corrected = await imported(file("pasted.md", "# 再次核对"), {
         pasted: true,
         product: "manuals",
@@ -152,19 +154,19 @@ test("公开与交接导出隔离，离线介绍完整，中文网址、同站�
                 name: "公开名称",
                 tagline: "能解决什么？",
                 version: "产品版本七",
-                demoUrl: "/products/overview/docs/安装#步骤",
+                demoUrl: "/blog/安装#步骤",
                 summary: "给访客的摘要",
                 features: '[{"title":"功能甲","desc":"说明甲"}]',
             },
             true,
         ),
     );
-    const doc = await db.$transaction((tx) =>
+    const manual = await db.$transaction((tx) =>
         writePage(
             tx,
-            "doc",
+            "post",
             null,
-            { slug: "安装", title: "中文手册", productId: product.id, content: "## 步骤" },
+            { slug: "安装", title: "中文章节", content: "## 步骤" },
             true,
         ),
     );
@@ -177,9 +179,9 @@ test("公开与交接导出隔离，离线介绍完整，中文网址、同站�
                 slug: "entry",
                 title: "入口",
                 content:
-                    "[中文](/products/overview/docs/安装?lang=zh#步骤)\n\n[相对](entry?x=1#入口)\n\n[完整](" +
+                    "[中文](/blog/安装?lang=zh#步骤)\n\n[相对](entry?x=1#入口)\n\n[完整](" +
                     origin +
-                    "/products/overview)",
+                    "/projects/overview)",
             },
             true,
         ),
@@ -200,28 +202,28 @@ test("公开与交接导出隔离，离线介绍完整，中文网址、同站�
             false,
         ),
     );
-    const keys = new Set(["product:" + product.id, "doc:" + doc.id, "post:" + post.id]);
+    const keys = new Set(["product:" + product.id, "post:" + manual.id, "post:" + post.id]);
     const published = await unpack(await db.$transaction((tx) => exportBundle(tx, keys, origin)), "read.zip");
     const shared = await unpack(
         await db.$transaction((tx) => exportBundle(tx, keys, origin, "working")),
         "work.zip",
     );
     const live = load(published.files.get("read/product/overview.html")!.toString());
-    for (const label of ["给访客的摘要", "能解决什么？", "功能甲", "说明甲", "中文手册", "产品版本七"])
+    for (const label of ["给访客的摘要", "能解决什么？", "功能甲", "说明甲", "产品版本七"])
         assert(live.root().text().includes(label));
     assert(
         ![...published.files.values()].some(
             (bytes) => bytes.includes("未审核") || bytes.includes("内部名称"),
         ),
     );
-    for (const anchor of ["docs", "features", "shots"]) assert.equal(live("#" + anchor).length, 1);
+    for (const anchor of ["features", "shots"]) assert.equal(live("#" + anchor).length, 1);
     assert.equal(
         decodeURI(
             live("a")
                 .filter((_, a) => live(a).text() === "在线演示")
                 .attr("href")!,
         ),
-        "../doc/overview/安装.html#步骤",
+        "../post/安装.html#步骤",
     );
     assert(published.files.has("media/" + publicImage.id + ".svg"));
     assert(!published.files.has("media/" + draftImg.id + ".png"));
@@ -239,25 +241,25 @@ test("公开与交接导出隔离，离线介绍完整，中文网址、同站�
         h("a")
             .map((_, e) => decodeURI(h(e).attr("href")!))
             .get(),
-        ["../doc/overview/安装.html?lang=zh#步骤", "entry.html?x=1#入口", "../product/overview.html"],
+        ["安装.html?lang=zh#步骤", "entry.html?x=1#入口", "../product/overview.html"],
     );
     const hidden = await db.$transaction((tx) =>
         writePage(tx, "product", null, { slug: "hidden", name: "未发布" }, false),
     );
-    const hiddenDoc = await db.$transaction((tx) =>
-        writePage(tx, "doc", null, { slug: "guide", title: "隐藏手册", productId: hidden.id }, true),
+    const hiddenPost = await db.$transaction((tx) =>
+        writePage(tx, "post", null, { slug: "guide", title: "未发布文章", content: "草稿正文" }, false),
     );
     await assert.rejects(
-        db.$transaction((tx) => exportBundle(tx, new Set(["doc:" + hiddenDoc.id]), origin)),
+        db.$transaction((tx) => exportBundle(tx, new Set(["post:" + hiddenPost.id]), origin)),
         /未公开/,
     );
     const handover = await unpack(
-        await db.$transaction((tx) => exportBundle(tx, new Set(["doc:" + hiddenDoc.id]), origin, "working")),
+        await db.$transaction((tx) => exportBundle(tx, new Set(["post:" + hiddenPost.id]), origin, "working")),
         "handover.zip",
     );
     assert.equal(
         JSON.parse(handover.files.get("packetwright.json")!.toString()).pages[0].edition,
-        "published",
+        "draft",
     );
 });
 test("图片只随实际公开引用开放，缺图在导入、导出和备份恢复预览中指向具体页面", async () => {
@@ -316,12 +318,11 @@ test("图片只随实际公开引用开放，缺图在导入、导出和备份�
     await restoreBackup(check.token);
     assert.notEqual((await db.post.findUniqueOrThrow({ where: { id: saved.id } })).editVersion, prior);
 });
-test("回收产品保留手册、图册和历史，恢复为草稿后由作者决定是否发布", async () => {
+test("回收项目保留图册和历史，恢复为草稿后由作者决定是否发布", async () => {
     const p = await db.product.findUniqueOrThrow({ where: { slug: "overview" } });
     await db.$transaction((tx) => changeTrash(tx, "product", p.id, "remove", p.editVersion));
     const removed = await db.product.findUniqueOrThrow({ where: { id: p.id } });
     assert(removed.deletedAt);
-    assert.equal(await db.doc.count({ where: { productId: p.id } }), 1);
     await assert.rejects(
         db.$transaction((tx) => writePage(tx, "product", p.id, { name: "已过期" }, true, p.editVersion)),
         /移除/,
@@ -354,7 +355,7 @@ test("上一版整站快照能恢复，网址、公开版和待审稿保留，�
     // 仅在本用例新建的临时快照上退回上一版表结构，校验真实的跨版本读取路径。
     const old = new PrismaClient({ datasourceUrl: "file:" + filename });
     try {
-        for (const table of ["Product", "Doc", "Post"]) {
+        for (const table of ["Product", "Post"]) {
             await old.$executeRawUnsafe('ALTER TABLE "' + table + '" DROP COLUMN editVersion');
             await old.$executeRawUnsafe('ALTER TABLE "' + table + '" DROP COLUMN deletedAt');
         }

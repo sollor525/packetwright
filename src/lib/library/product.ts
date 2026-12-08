@@ -1,7 +1,7 @@
 import type { Product } from "@prisma/client";
 import { parseFeatures } from "../utils";
 
-/** 产品的公开介绍和离线资料共用这些展示字段，内部演示地址支持站内路径。 */
+/** 项目的公开介绍和离线资料共用这些展示字段，内部演示地址支持站内路径。 */
 export function productOverview(product: Product) {
     /** 仅向读者展示可用的网页或本站路径，过滤旧模板中的示例域名。 */
     function link(value: string) {
@@ -25,7 +25,7 @@ export function productOverview(product: Product) {
         details: [
             ["英文名", product.enName],
             ["版本", product.version],
-            ["产品状态", product.status],
+            ["项目状态", product.status],
             ["使用的技术", product.stack],
         ].filter(([, value]) => value),
         demo: link(product.demoUrl),

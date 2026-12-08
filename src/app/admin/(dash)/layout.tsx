@@ -64,7 +64,7 @@ export default async function DashLayout({ children }: { children: React.ReactNo
                                 href="/admin/products/new"
                                 className="hidden rounded-lg border border-line-2 px-3 py-1.5 text-[12px] text-dim transition-colors hover:border-line-3 hover:text-fg sm:inline-flex"
                             >
-                                新建产品
+                                新建项目
                             </Link>
                             <Link
                                 href="/admin/posts/import"

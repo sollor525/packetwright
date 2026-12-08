@@ -1,0 +1,96 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>快速开始 · XFlow NDR</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{overflow:auto}table{border-collapse:collapse}td,th{padding:.4em;border:1px solid #999}</style><main class="html-doc"><h1>快速开始 · XFlow NDR</h1><h2 id="1-环境要求">1. 环境要求</h2>
+<div class="html-doc-table"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>最低配置</th>
+<th>推荐配置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td>8 核 x86_64（支持 AVX2）</td>
+<td>16 核以上，关闭超线程</td>
+</tr>
+<tr>
+<td>内存</td>
+<td>32 GB</td>
+<td>64 GB+（大页 4 GB×8）</td>
+</tr>
+<tr>
+<td>磁盘</td>
+<td>500 GB SSD</td>
+<td>2 TB NVMe（PCAP 热数据）</td>
+</tr>
+<tr>
+<td>网卡</td>
+<td>Intel X710 / E810 / Mellanox CX-5</td>
+<td>E810-XXVDA2（支持 AF_XDP ZC）</td>
+</tr>
+<tr>
+<td>系统</td>
+<td>Ubuntu 22.04 / Rocky 9</td>
+<td>Ubuntu 22.04 + 内核 5.15+</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-安装">2. 安装</h2>
+<p>使用离线包安装（内网环境不需要外网）：</p>
+<pre><code class="language-bash">tar -xzf xflow-2.4.1.el9.x86_64.tar.gz -C /opt
+cd /opt/xflow
+sudo ./install.sh --with-vpp --hugepages 8192
+</code></pre>
+<p>安装脚本会完成四件事：写入 VPP 大页配置、安装 systemd 单元、初始化 SQLite 元数据库、生成默认 <code>xflow.yaml</code>。</p>
+<p>初始化管理员账号：</p>
+<pre><code class="language-bash">xflow-cli user add --name admin --role super --password 'ChangeMe@2026'
+</code></pre>
+<h2 id="3-接入第一路流量">3. 接入第一路流量</h2>
+<h3 id="方式-aaf_xdp推荐无需独占网卡驱动">方式 A：AF_XDP（推荐，无需独占网卡驱动）</h3>
+<pre><code class="language-bash"># 确认网卡支持 XDP native 模式
+ethtool -i enp3s0f0
+ip link set dev enp3s0f0 promisc on
+
+# 绑定队列 0-3 到 XDP socket
+xflow-cli capture add \
+  --iface enp3s0f0 \
+  --mode af_xdp \
+  --queues 0-3 \
+  --xdp-mode native \
+  --bpf-pin /sys/fs/bpf/xflow
+</code></pre>
+<p>AF_XDP 的好处是网卡仍然对内核可见，<code>tcpdump</code>、<code>ip</code> 等工具照常能用；代价是小包吞吐比 DPDK 低 15%–25%。</p>
+<h3 id="方式-bdpdk追求极限性能">方式 B：DPDK（追求极限性能）</h3>
+<pre><code class="language-bash"># 绑定到 vfio-pci，注意这一步之后内核看不到该网卡
+dpdk-devbind.py --bind=vfio-pci 0000:3b:00.0
+
+xflow-cli capture add \
+  --pci 0000:3b:00.0 \
+  --mode dpdk \
+  --queues 8
+</code></pre>
+<p>对应 VPP 配置由 CLI 自动写入 <code>/etc/vpp/startup.conf</code>：</p>
+<pre><code class="language-text">dpdk {
+  dev 0000:3b:00.0 {
+    num-rx-queues 8
+    num-tx-queues 8
+  }
+  num-mbufs 262144
+}
+</code></pre>
+<h2 id="4-验证">4. 验证</h2>
+<pre><code class="language-bash">xflow-cli status
+</code></pre>
+<pre><code class="language-text">NODE        STATE     RX PPS     DROP     LATENCY
+worker-0    running   2.41M      0        12us
+worker-1    running   2.38M      0        11us
+worker-2    running   2.40M      0        12us
+worker-3    running   2.39M      0        11us
+</code></pre>
+<p>浏览器打开 <code>https://&lt;ip&gt;:8443</code>，默认账号 <code>admin</code>，首次登录强制改密。</p>
+<h2 id="5-下一步">5. 下一步</h2>
+<ul>
+<li>导入规则集：<a href="/products/xflow-ndr#doc-config">配置参考</a></li>
+<li>配置告警外发（Syslog / Kafka / Webhook）</li>
+<li>把资产段加入扫描范围，等待 15 分钟出第一版资产画像</li>
+</ul></main></html>

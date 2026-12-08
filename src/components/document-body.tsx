@@ -21,7 +21,7 @@ export default function DocumentBody({
         format,
         (url) => {
             const target = map[refKey(url)] ?? url;
-            return preview && /^\/(products|blog)\//.test(target) ? "/admin/preview" + target : target;
+            return preview && /^\/(projects|blog)\//.test(target) ? "/admin/preview" + target : target;
         },
         title,
     );

@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>策略与规则参考 · XShield IPS</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{overflow:auto}table{border-collapse:collapse}td,th{padding:.4em;border:1px solid #999}</style><main class="html-doc"><h1>策略与规则参考 · XShield IPS</h1><h2 id="策略模型">策略模型</h2>
+<p>XShield 的策略是「规则集 + 动作 + 例外」三层结构：</p>
+<pre><code class="language-yaml">policies:
+  - name: 生产区-严格
+    match:
+      src: ["10.10.0.0/16"]
+      dst: ["10.20.0.0/16"]
+    ruleset: strict-2026.11
+    default_action: alert
+    overrides:
+      - sid: 1000042
+        action: drop
+        comment: "SMB 横向移动，生产区直接阻断"
+      - sid: 2019401
+        action: alert
+        comment: "Log4Shell 探测量太大，先观察一周"
+</code></pre>
+<h2 id="动作说明">动作说明</h2>
+<div class="html-doc-table"><table>
+<thead>
+<tr>
+<th>动作</th>
+<th>行为</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alert</code></td>
+<td>仅记录告警</td>
+<td>新上线规则、误报风险未验证</td>
+</tr>
+<tr>
+<td><code>drop</code></td>
+<td>静默丢弃该包，会话继续</td>
+<td>明确的恶意 payload</td>
+</tr>
+<tr>
+<td><code>reject</code></td>
+<td>丢弃并回 RST/ICMP</td>
+<td>需要快速断开客户端的场景</td>
+</tr>
+<tr>
+<td><code>throttle</code></td>
+<td>限速到 100 kbps</td>
+<td>疑似扫描但不确定是否恶意</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="规则编写示例">规则编写示例</h2>
+<h3 id="阻断特定工控功能码">阻断特定工控功能码</h3>
+<pre><code class="language-text">alert tcp any any -&gt; $ICS_NET 502 (
+  msg:"Modbus 非法写多个寄存器";
+  flow:established,to_server;
+  content:"|00 00|"; offset:2; depth:2;
+  content:"|00 10|"; within:6;
+  byte_test:2,&gt;,125,offset:4,relative;
+  classtype:attempted-admin;
+  sid:3000117; rev:2;
+)
+</code></pre>
+<h3 id="结合指纹的加密流量策略">结合指纹的加密流量策略</h3>
+<pre><code class="language-text">alert tls any any -&gt; $HOME_NET any (
+  msg:"可疑 C2 - 已知恶意 JA4 指纹";
+  tls.ja4: "t13d1516h2_8daaf6152771_b186095e22b6";
+  threshold: type limit, track by_src, count 1, seconds 60;
+  sid:3000981; rev:1;
+)
+</code></pre>
+<h2 id="告警外发">告警外发</h2>
+<pre><code class="language-yaml">alert:
+  syslog:
+    enabled: true
+    server: 10.0.8.30:514
+    format: cef
+  kafka:
+    enabled: true
+    brokers: ["kafka-01:9092"]
+    topic: ips.alerts
+  webhook:
+    enabled: true
+    url: https://soar.internal/api/ips
+    timeout_ms: 2000
+    retry: 2
+</code></pre>
+<p>CEF 格式示例：</p>
+<pre><code class="language-text">CEF:0|0xLab|XShield|3.1.0|3000117|Modbus 非法写多个寄存器|8|src=10.10.3.9 dst=10.20.1.4 spt=51244 dpt=502 act=drop
+</code></pre>
+<h2 id="性能调优参数">性能调优参数</h2>
+<div class="html-doc-table"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>默认</th>
+<th>建议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>engine.workers</code></td>
+<td>CPU-2</td>
+<td>等于业务口队列总数</td>
+</tr>
+<tr>
+<td><code>engine.batch_size</code></td>
+<td>32</td>
+<td>小包多时调到 64</td>
+</tr>
+<tr>
+<td><code>engine.mode</code></td>
+<td><code>auto</code></td>
+<td>高吞吐场景显式设为 <code>ids</code>（纯检测）可省 30% CPU</td>
+</tr>
+<tr>
+<td><code>stream.reassembly_mem</code></td>
+<td>2 GB</td>
+<td>长连接多时调到 4 GB</td>
+</tr>
+</tbody>
+</table></div></main></html>

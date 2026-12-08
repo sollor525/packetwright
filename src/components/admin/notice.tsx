@@ -1,9 +1,7 @@
 /** 后台统一的结果提示条：?saved=1 / ?err=code */
 const ERR_TEXT: Record<string, string> = {
-  dup: "这个 slug 已经被占用了，换一个再保存（产品和文章各自全局唯一）。",
-  docDup: "该产品下已经有一篇同 slug 的手册，换个手册 slug。",
-  slug: "产品名称和 slug 不能为空。",
-  doc: "手册标题和 slug 不能为空。",
+  dup: "这个 slug 已经被占用了，换一个再保存（项目和文章各自全局唯一）。",
+  slug: "项目名称和 slug 不能为空。",
   "1": "标题和 slug 不能为空。",
 };
 

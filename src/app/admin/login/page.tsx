@@ -35,7 +35,7 @@ export default async function LoginPage({
                 <div className="card p-6">
                     <h1 className="text-[19px] font-semibold text-fg">登录后台</h1>
                     <p className="mt-1.5 text-[12.5px] leading-6 text-[#8b9bb4]">
-                        用于维护产品、手册、界面截图与博客文章。
+                        用于维护项目介绍、界面截图与博客文章。
                     </p>
 
                     <form action={submit} className="mt-6 space-y-4">

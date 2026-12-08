@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const ITEMS = [
     { href: "/admin", label: "内容概览", exact: true },
-    { href: "/admin/products/new", label: "新建产品" },
+    { href: "/admin/products/new", label: "新建项目" },
     { href: "/admin/posts/new", label: "新建文章" },
     { href: "/admin/posts/import", label: "导入文档" },
     { href: "/admin/maintenance", label: "备份与导出" },

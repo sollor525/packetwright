@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** 读取管理清单，让管理员从草稿或公开版本进入编辑页。 */
 export default async function AdminHome({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
     const sp = await searchParams;
-    const [products, posts, docs, shots, pending] = await Promise.all([
+    const [products, posts, shots, pending] = await Promise.all([
         prisma.product.findMany({
             where: { deletedAt: null },
             select: {
@@ -23,7 +23,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 version: true,
                 status: true,
                 editVersion: true,
-                _count: { select: { docs: { where: { deletedAt: null } }, shots: true } },
+                _count: { select: { shots: true } },
             },
             orderBy: { sort: "asc" },
         }),
@@ -43,7 +43,6 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             },
             orderBy: { publishedAt: "desc" },
         }),
-        prisma.doc.count({ where: { deletedAt: null, product: { deletedAt: null } } }),
         prisma.screenshot.count({ where: { product: { deletedAt: null } } }),
         prisma.$queryRaw<
             { id: string }[]
@@ -61,7 +60,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 <div>
                     <h1 className="text-[22px] font-semibold tracking-tight text-fg">内容概览</h1>
                     <p className="mt-1.5 text-[12.5px] leading-6 text-dim">
-                        产品、手册、界面截图与博客文章都在这里维护。草稿可在后台预览，发布后访客才可见。
+                        项目、界面截图与博客文章都在这里维护。草稿可在后台预览，发布后访客才可见。
                     </p>
                 </div>
                 {sp?.saved && (
@@ -74,11 +73,10 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
                     {
-                        label: "产品",
+                        label: "项目",
                         value: products.length,
                         sub: `${products.filter((p) => p.published).length} 个已公开`,
                     },
-                    { label: "手册章节", value: docs, sub: "安装 / 配置 / 排错" },
                     { label: "界面截图", value: shots, sub: "图册与正文配图" },
                     {
                         label: "文章阅读",
@@ -94,10 +92,10 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 ))}
             </div>
 
-            {/* 产品 */}
+            {/* 项目 */}
             <section className="overflow-hidden rounded-xl border border-line bg-panel">
                 <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-                    <h2 className="text-[14px] font-semibold text-fg">产品</h2>
+                    <h2 className="text-[14px] font-semibold text-fg">项目</h2>
                     <Link
                         href="/admin/products/new"
                         className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
@@ -135,7 +133,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                                     )}
                                 </div>
                                 <div className="mono mt-1 text-[10.5px] text-faint">
-                                    /products/{p.slug} · {p._count.docs} 手册 · {p._count.shots} 截图
+                                    /projects/{p.slug} · {p._count.shots} 截图
                                 </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
@@ -166,7 +164,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                     ))}
                     {products.length === 0 && (
                         <p className="px-5 py-8 text-center text-[12.5px] text-faint">
-                            还没有产品，先新建一个。
+                            还没有项目，先新建一个。
                         </p>
                     )}
                 </div>

@@ -3,7 +3,7 @@ import { ArrowRight } from "@/components/icons";
 import { accent } from "@/lib/utils";
 import type { Product, Screenshot } from "@prisma/client";
 
-/** 以用途和适用问题介绍产品，只在作者提供配图时展示图片。 */
+/** 以用途和适用问题介绍项目，只在作者提供配图时展示图片。 */
 export default function ProductCard({
     product,
 }: {
@@ -15,7 +15,7 @@ export default function ProductCard({
     const a = accent(product.accent);
     return (
         <Link
-            href={"/products/" + product.slug}
+            href={"/projects/" + product.slug}
             className="card card-hover group flex flex-col overflow-hidden"
         >
             <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-line">

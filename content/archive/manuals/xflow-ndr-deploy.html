@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>部署手册 · XFlow NDR</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{overflow:auto}table{border-collapse:collapse}td,th{padding:.4em;border:1px solid #999}</style><main class="html-doc"><h1>部署手册 · XFlow NDR</h1><h2 id="硬件与网络规划">硬件与网络规划</h2>
+<h3 id="网卡选型">网卡选型</h3>
+<div class="html-doc-table"><table>
+<thead>
+<tr>
+<th>网卡</th>
+<th>接入方式</th>
+<th>25G 小包实测</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Intel E810-XXVDA2</td>
+<td>DPDK / AF_XDP ZC</td>
+<td>22.6 Mpps</td>
+<td>推荐，AF_XDP 零拷贝支持好</td>
+</tr>
+<tr>
+<td>Intel X710-DA4</td>
+<td>DPDK / AF_XDP copy</td>
+<td>14.1 Mpps</td>
+<td>性价比高，小包偏弱</td>
+</tr>
+<tr>
+<td>Mellanox CX-5 25G</td>
+<td>DPDK</td>
+<td>24.8 Mpps</td>
+<td>驱动成熟，AF_XDP 支持一般</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="部署拓扑">部署拓扑</h3>
+<p>生产环境建议三级分离，避免采集抖动影响存储：</p>
+<pre><code class="language-text">[镜像口] → [采集节点 ×N] --Kafka--&gt; [分析节点 ×2] --&gt; [存储集群 ClickHouse ×3]
+                                        │
+                                        └--&gt; [Web / API]
+</code></pre>
+<p>采集节点无状态，可以随时横向扩；分析节点做会话关联与告警降噪；ClickHouse 三副本保证元数据不丢。</p>
+<h2 id="大页与-cpu-绑定">大页与 CPU 绑定</h2>
+<pre><code class="language-bash"># 2 MB 大页 8192 个 = 16 GB
+echo 8192 &gt; /sys/kernel/mm/hugepages/hugepages-2048kB/nr_hugepages
+
+# 隔离 worker 使用的核，避免调度抖动
+GRUB_CMDLINE_LINUX="default_hugepagesz=2M hugepagesz=2M hugepages=8192 \
+isolcpus=4-19 nohz_full=4-19 rcu_nocbs=4-19 intel_iommu=on iommu=pt"
+</code></pre>
+<blockquote>
+<p><code>isolcpus</code> 之后不要把 VPP worker 绑到 0-3 号核，系统中断、软中断都在这几个核上跑，抢 CPU 会直接体现为丢包。</p>
+</blockquote>
+<h2 id="高可用">高可用</h2>
+<ul>
+<li>采集侧：同一镜像口接两台采集节点，互为备份，用 VRRP 管理一个虚拟管理 IP；</li>
+<li>分析侧：Kafka 消费组天然支持多实例，<code>group.id=xflow-analyzer</code>；</li>
+<li>存储侧：ClickHouse <code>ReplicatedMergeTree</code> + 三节点 ZooKeeper/Keeper；</li>
+<li>管理面：Web 无状态，前置 Nginx + Keepalived。</li>
+</ul>
+<h2 id="升级与回滚">升级与回滚</h2>
+<pre><code class="language-bash"># 灰度：先升级一台采集节点
+xflow-cli upgrade --package xflow-2.4.1.tar.gz --node collector-01 --drain
+
+# 观察 30 分钟无丢包、无解析错误后再全量
+xflow-cli upgrade --package xflow-2.4.1.tar.gz --all --rolling
+</code></pre>
+<p>回滚保留上一版本目录 <code>/opt/xflow.prev</code>，<code>xflow-cli rollback</code> 可在 40 秒内切回。</p></main></html>

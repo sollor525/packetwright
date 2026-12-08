@@ -38,7 +38,7 @@ export default function ProductBrowser({ products }: { products: Item[] }) {
 
     return (
         <>
-            <nav aria-label="产品分类" className="flex flex-wrap items-center gap-2">
+            <nav aria-label="项目分类" className="flex flex-wrap items-center gap-2">
                 <button
                     type="button"
                     onClick={() => pick("")}
@@ -71,12 +71,12 @@ export default function ProductBrowser({ products }: { products: Item[] }) {
                 </div>
             ) : (
                 <div className="card px-6 py-14 text-center">
-                    <p className="text-[15px] font-medium text-fg">这个分类下还没有产品</p>
+                    <p className="text-[15px] font-medium text-fg">这个分类下还没有项目</p>
                     <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-7 text-dim">
-                        可以切换到其他分类，或查看全部产品。
+                        可以切换到其他分类，或查看全部项目。
                     </p>
                     <button type="button" onClick={() => pick("")} className="btn mt-6">
-                        查看全部产品
+                        查看全部项目
                     </button>
                 </div>
             )}

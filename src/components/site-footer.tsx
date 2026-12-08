@@ -6,8 +6,8 @@ const COLUMNS = [
     {
         title: "内容",
         links: [
-            { href: "/products", label: "产品介绍" },
-            { href: "/blog", label: "技术博客" },
+            { href: "/projects", label: "项目" },
+            { href: "/blog", label: "技术笔记" },
             { href: "/about", label: "关于本站" },
         ],
     },
@@ -20,7 +20,7 @@ const COLUMNS = [
     },
 ];
 
-/** 提供产品、博客、后台入口与联系邮箱，四栏等宽排布。 */
+/** 提供项目、技术笔记、后台入口与联系邮箱，四栏等宽排布。 */
 export default function SiteFooter() {
     return (
         <footer className="mt-16 border-t border-line">
@@ -57,7 +57,7 @@ export default function SiteFooter() {
 
                     <div>
                         <div className="text-[11px] font-medium tracking-[0.12em] text-faint">联系</div>
-                        <p className="mt-4 text-[13px] leading-7 text-dim">对产品、手册或文章有疑问，欢迎直接发邮件。</p>
+                        <p className="mt-4 text-[13px] leading-7 text-dim">对某个项目或文章有疑问，欢迎直接发邮件。</p>
                         <a
                             href={`mailto:${SITE_EMAIL}`}
                             className="mt-2.5 inline-flex items-center gap-2 text-[13px] text-brand transition-opacity hover:opacity-80"

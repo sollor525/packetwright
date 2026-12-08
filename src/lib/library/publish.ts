@@ -4,7 +4,6 @@ import { findPage, type PageKind, type Transaction } from "./pages";
 /**
  * 把已发布页面撤回到草稿：先留存公开版快照，再关闭公开状态。
  * 页面内容与固定网址都保留，作者可在后台继续修改后重新发布。
- * 返回所属产品的编号，手册撤回时用于定位编辑入口。
  */
 export async function withdrawPage(tx: Transaction, kind: PageKind, id: string, expected: string) {
     // 先取得 SQLite 写锁，版本核对与写入之间不会被另一个窗口插入修改。
@@ -23,8 +22,6 @@ export async function withdrawPage(tx: Transaction, kind: PageKind, id: string, 
         });
         const data = { published: false, editVersion: randomUUID() };
         if (kind === "product") await tx.product.update({ where: { id }, data });
-        else if (kind === "doc") await tx.doc.update({ where: { id }, data });
         else await tx.post.update({ where: { id }, data });
     }
-    return "productId" in page ? page.productId : "";
 }

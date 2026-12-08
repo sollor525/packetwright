@@ -1,61 +1,14 @@
 import EditorForm from "@/components/admin/editor-form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Doc } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { draftView, editGallery, type Gallery } from "@/lib/library/pages";
 import ProductForm from "@/components/admin/product-form";
 import History from "@/components/admin/history";
-import { Card, Field, Input, Select, Textarea } from "@/components/admin/ui";
-import TrashButton from "@/components/admin/trash-button";
+import { Card, Field, Input } from "@/components/admin/ui";
 import WithdrawButton from "@/components/admin/withdraw-button";
-import { addShot, deleteShot, saveDoc } from "@/app/admin/actions";
+import { addShot, deleteShot } from "@/app/admin/actions";
 export const dynamic = "force-dynamic";
-
-/** 产品所属手册使用独立的草稿、发布和历史；既有网址在再次导入时保持稳定。 */
-function DocForm({ productId, current }: { productId: string; current?: Doc }) {
-    const d = current && draftView(current);
-    return (
-        <EditorForm
-            save={saveDoc}
-            version={d?.editVersion}
-            label={d ? d.title + "编辑" : "新建手册"}
-            className="my-4 space-y-3"
-        >
-            <input type="hidden" name="productId" value={productId} />
-            {d && <input type="hidden" name="docId" value={d.id} />}
-            <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="标题">
-                    <Input name="title" required defaultValue={d?.title} />
-                </Field>
-                <Field label="固定网址段">
-                    <Input name="docSlug" readOnly={!!d} required defaultValue={d?.slug} />
-                </Field>
-                <Field label="类型">
-                    <Input name="kind" defaultValue={d?.kind || "使用手册"} />
-                </Field>
-                <Field label="排序">
-                    <Input name="sort" type="number" defaultValue={d?.sort || 0} />
-                </Field>
-                <Field label="正文格式">
-                    <Select name="contentFormat" defaultValue={d?.contentFormat || "markdown"}>
-                        <option value="markdown">Markdown</option>
-                        <option value="html">HTML</option>
-                    </Select>
-                </Field>
-            </div>
-            <Field label="手册正文">
-                <Textarea name="content" rows={10} defaultValue={d?.content} />
-            </Field>
-            <button className="btn mr-3" type="submit">
-                保存手册草稿
-            </button>
-            <button className="btn btn-primary" name="intent" value="publish">
-                发布手册
-            </button>
-        </EditorForm>
-    );
-}
 
 /** 上传图片或填写网址，更新说明时允许保留原图。 */
 function ShotForm({
@@ -98,7 +51,7 @@ function ShotForm({
     );
 }
 
-/** 同一产品入口管理介绍、手册和截图，并提供已保存草稿的私有预览。 */
+/** 同一项目入口管理介绍和截图，并提供已保存草稿的私有预览。 */
 export default async function EditProduct({
     params,
     searchParams,
@@ -109,10 +62,7 @@ export default async function EditProduct({
     const [{ id }, sp] = await Promise.all([params, searchParams]);
     const product = await prisma.product.findUnique({
         where: { id, deletedAt: null },
-        include: {
-            docs: { where: { deletedAt: null }, orderBy: { sort: "asc" } },
-            shots: { orderBy: { sort: "asc" } },
-        },
+        include: { shots: { orderBy: { sort: "asc" } } },
     });
     if (!product) notFound();
     const draft = draftView(product);
@@ -131,13 +81,13 @@ export default async function EditProduct({
             </div>
             <div className="flex flex-wrap items-center gap-3">
                 <Link className="btn" href={preview}>
-                    预览产品草稿
+                    预览项目草稿
                 </Link>
                 <Link
                     className="btn"
                     href={"/admin/posts/import?product=" + encodeURIComponent(product.slug)}
                 >
-                    导入介绍或手册
+                    导入介绍
                 </Link>
                 {product.published && (
                     <WithdrawButton
@@ -158,36 +108,7 @@ export default async function EditProduct({
                 published={product.published}
                 version={product.editVersion}
             />
-            <Card id="docs" title="产品手册">
-                {product.docs.map((d) => (
-                    <details key={d.id} className="my-3 border-b border-line pb-3">
-                        <summary>
-                            {draftView(d).title} · {d.published ? "已发布" : "草稿"}
-                        </summary>
-                        <Link className="text-brand" href={preview + "/docs/" + d.slug}>
-                            预览手册草稿
-                        </Link>
-                        <DocForm productId={id} current={d} />
-                        <div className="my-3 flex flex-wrap items-center gap-3">
-                            {d.published && (
-                                <WithdrawButton
-                                    kind="doc"
-                                    id={d.id}
-                                    version={d.editVersion}
-                                    title={d.title}
-                                />
-                            )}
-                            <TrashButton kind="doc" id={d.id} version={d.editVersion} />
-                        </div>
-                        <History kind="doc" id={d.id} published={d.published} version={d.editVersion} />
-                    </details>
-                ))}
-                <details>
-                    <summary>新增手册</summary>
-                    <DocForm productId={id} />
-                </details>
-            </Card>
-            <Card id="shots" title="产品截图">
+            <Card id="shots" title="项目截图">
                 {shots.map((shot) => (
                     <details key={shot.id}>
                         <summary>{shot.title}</summary>

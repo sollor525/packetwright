@@ -1,0 +1,92 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>部署与 bypass · XShield IPS</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{overflow:auto}table{border-collapse:collapse}td,th{padding:.4em;border:1px solid #999}</style><main class="html-doc"><h1>部署与 bypass · XShield IPS</h1><h2 id="网卡与-bypass">网卡与 bypass</h2>
+<h3 id="支持的-bypass-方式">支持的 bypass 方式</h3>
+<div class="html-doc-table"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>切换时间</th>
+<th>依赖</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>硬件 bypass（网卡 relay）</td>
+<td>&lt; 10 ms</td>
+<td>需 Intel i350/E810 等支持</td>
+<td>断电也能直通，最可靠</td>
+</tr>
+<tr>
+<td>软件 bypass（tc mirred）</td>
+<td>200–500 ms</td>
+<td>无</td>
+<td>依赖内核存活，进程崩溃有效，断电无效</td>
+</tr>
+<tr>
+<td>外置 bypass 交换机</td>
+<td>&lt; 5 ms</td>
+<td>额外硬件</td>
+<td>成本高，适合核心链路</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>强烈建议核心链路用硬件 bypass。软件 bypass 在断电时无法工作，而断电恰恰是最常见的故障。</p>
+</blockquote>
+<h3 id="中断与队列绑定">中断与队列绑定</h3>
+<pre><code class="language-bash"># 每个业务口 8 个 RX 队列，分别绑到不同物理核
+for i in $(seq 0 7); do
+  echo $((i + 4)) &gt; /sys/class/net/eth1/queues/rx-$i/rps_cpus
+done
+
+# 关闭 irqbalance 对业务口的干预，手工绑定
+systemctl stop irqbalance
+for irq in $(grep eth1 /proc/interrupts | awk -F: '{print $1}'); do
+  echo 8 &gt; /proc/irq/$irq/smp_affinity_list
+done
+</code></pre>
+<h2 id="规则管理">规则管理</h2>
+<pre><code class="language-bash"># 导入自定义规则
+xshield-cli rules import ./custom.rules --mode merge
+
+# 热加载（不中断转发）
+xshield-cli rules reload
+
+# 检查规则语法，不生效
+xshield-cli rules check ./custom.rules
+</code></pre>
+<p>规则优先级：自定义规则 &gt; 用户导入 &gt; 官方规则集。同一 <code>sid</code> 以优先级高的为准。</p>
+<h2 id="高可用双机热备">高可用（双机热备）</h2>
+<pre><code class="language-text">[上联交换机] ──▶ XShield A（MASTER）──▶ [下联防火墙]
+                     │  vrrp 心跳 · 组播 · eth0 · 3s 超时
+[上联交换机] ──▶ XShield B（BACKUP）──▶ [下联防火墙]
+</code></pre>
+<p>两台设备的业务口需要接入同一对 bypass 交换机，否则切换时会出现链路震荡。心跳超时 3 秒判定主备切换，切换期间由 bypass 直通兜底。</p>
+<h2 id="容量规划经验值">容量规划经验值</h2>
+<div class="html-doc-table"><table>
+<thead>
+<tr>
+<th>链路带宽</th>
+<th>推荐规格</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>≤ 1 Gbps</td>
+<td>8C16G</td>
+<td>单机足够，虚拟机也可</td>
+</tr>
+<tr>
+<td>5–10 Gbps</td>
+<td>16C32G</td>
+<td>建议物理机，网卡 X710</td>
+</tr>
+<tr>
+<td>20–40 Gbps</td>
+<td>32C64G + E810</td>
+<td>必须绑核 + 大页</td>
+</tr>
+</tbody>
+</table></div>
+<p>按 70% 利用率规划比较安全：检测引擎在 85% 以上负载时延迟会非线性上升。</p></main></html>

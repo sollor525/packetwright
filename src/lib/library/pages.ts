@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import type { Doc, Post, Prisma, Product } from "@prisma/client";
+import type { Post, Prisma, Product } from "@prisma/client";
 import { z } from "zod";
 import { documentReferences } from "./document";
 
 /** 页面类别决定编辑字段和网址，事务由调用者持有。 */
-export const kinds = z.enum(["product", "doc", "post"]);
+export const kinds = z.enum(["product", "post"]);
 export type PageKind = z.infer<typeof kinds>;
-export type PageRow = Product | Doc | Post;
+export type PageRow = Product | Post;
 export type Transaction = Prisma.TransactionClient;
 
 /** 固定网址只允许一个路径段，中文标题可以保留。 */
@@ -30,7 +30,7 @@ const common = {
     sourceFile: z.string().max(1024).default(""),
     links: z.string().default("{}"),
 };
-/** 截图随产品正文一起审核；编号在本产品草稿及历史版本之间稳定。 */
+/** 截图随项目正文一起审核；编号在本项目草稿及历史版本之间稳定。 */
 const galleryField = z.array(
     z.object({
         /** 本站分配的图片展示编号。 */ id: z.string().default(() => randomUUID()),
@@ -55,7 +55,7 @@ const galleryField = z.array(
 );
 export type Gallery = z.infer<typeof galleryField>;
 
-/** 从待审产品修订或当前截图行读取实际编辑中的图册。 */
+/** 从待审项目修订或当前截图行读取实际编辑中的图册。 */
 export function editGallery(product: Product, shots: Gallery) {
     return galleryField.parse(product.draft ? (JSON.parse(product.draft).gallery ?? shots) : shots);
 }
@@ -77,14 +77,6 @@ const productFields = z.object({
     features: z.string().default("[]"),
     accent: z.string().default("cyan"),
     featured: z.boolean().default(true),
-    sort: z.number().int().default(0),
-});
-const docFields = z.object({
-    ...common,
-    productId: z.string().min(1),
-    title: z.string().min(1),
-    content: z.string().default(""),
-    kind: z.string().default("使用手册"),
     sort: z.number().int().default(0),
 });
 const postFields = z.object({
@@ -115,7 +107,6 @@ export function draftView<T extends PageRow>(row: T): T {
 /** 按内容类别读取同一事务中的主记录；找不到时返回 null。 */
 export function findPage(tx: Transaction, kind: PageKind, id: string): Promise<PageRow | null> {
     if (kind === "product") return tx.product.findUnique({ where: { id } });
-    if (kind === "doc") return tx.doc.findUnique({ where: { id } });
     return tx.post.findUnique({ where: { id } });
 }
 
@@ -135,15 +126,7 @@ export async function writePage(
     if (row && expectedVersion !== undefined && expectedVersion !== row.editVersion) {
         throw new Error("其他窗口或导入操作已更新这份资料。当前输入已保留，请打开最新版本核对后再保存。");
     }
-    if (kind === "doc") {
-        const productId = String(patch.productId ?? (row && "productId" in row ? row.productId : ""));
-        if (
-            !(await tx.product.findFirst({ where: { id: productId, deletedAt: null }, select: { id: true } }))
-        ) {
-            throw new Error("所属产品已被移除，请先恢复产品。");
-        }
-    }
-    const schema = kind === "product" ? productFields : kind === "doc" ? docFields : postFields;
+    const schema = kind === "product" ? productFields : postFields;
     const liveShots =
         kind === "product" && row
             ? await tx.screenshot.findMany({ where: { productId: row.id }, orderBy: { sort: "asc" } })
@@ -188,19 +171,13 @@ export async function writePage(
             gallery &&
             JSON.stringify(gallery) !== JSON.stringify(galleryField.parse(liveShots))
         ) {
-            // 图册与正文切换在同一事务；从旧版本恢复的展示编号也只归属当前产品。
+            // 图册与正文切换在同一事务；从旧版本恢复的展示编号也只归属当前项目。
             await tx.screenshot.deleteMany({ where: { productId: product.id } });
             await tx.screenshot.createMany({
                 data: gallery.map((shot) => ({ ...shot, productId: product.id })),
             });
         }
         return product;
-    }
-    if (kind === "doc") {
-        const data = { ...docFields.parse(fields), ...state };
-        return row
-            ? tx.doc.update({ where: { id: row.id }, data: pending ? draft : data })
-            : tx.doc.create({ data });
     }
     const data = { ...postFields.parse(fields), ...state };
     return row

@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>检测策略配置 · APIGuard</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{overflow:auto}table{border-collapse:collapse}td,th{padding:.4em;border:1px solid #999}</style><main class="html-doc"><h1>检测策略配置 · APIGuard</h1><h2 id="检测策略配置">检测策略配置</h2>
+<p>策略文件支持 YAML 声明，也支持在 Web 控制台可视化编辑后导出。</p>
+<pre><code class="language-yaml">rules:
+  - id: api-bola-enumeration
+    name: 对象级越权遍历
+    enabled: true
+    window: 60s
+    group_by: [token_id]
+    condition:
+      path_regex: "^/api/v1/(orders|users|invoices)/\\{[^}]+\\}$"
+      distinct_object_ids: "&gt; 50"
+      success_ratio: "&gt; 0.9"
+    severity: high
+    action: [alert, throttle]
+</code></pre>
+<h2 id="规则字段">规则字段</h2>
+<div class="html-doc-table"><table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>window</code></td>
+<td>duration</td>
+<td>统计窗口，最小 10s，最大 1h</td>
+</tr>
+<tr>
+<td><code>group_by</code></td>
+<td>string[]</td>
+<td>聚合维度，可选 <code>token_id</code>、<code>client_ip</code>、<code>user_agent</code>、<code>api_key</code></td>
+</tr>
+<tr>
+<td><code>distinct_object_ids</code></td>
+<td>表达式</td>
+<td>窗口内不同对象 ID 数量阈值</td>
+</tr>
+<tr>
+<td><code>success_ratio</code></td>
+<td>表达式</td>
+<td>成功响应占比阈值</td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td>string[]</td>
+<td><code>alert</code> / <code>throttle</code> / <code>block</code> / <code>webhook</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="白名单">白名单</h2>
+<p>扫描器、压测流量、健康检查会产生大量噪声，建议在接入时就把它们排除：</p>
+<pre><code class="language-yaml">suppressions:
+  - match:
+      user_agent_regex: "(?i)(kube-probe|prometheus|jmeter)"
+    reason: "健康检查与压测"
+    expires: 2026-12-31
+  - match:
+      path_prefix: "/healthz"
+</code></pre>
+<blockquote>
+<p>白名单一定要带 <code>expires</code>。没有过期时间的白名单，一年后就是最大的盲区。</p>
+</blockquote>
+<h2 id="数据外发">数据外发</h2>
+<pre><code class="language-yaml">sink:
+  type: kafka
+  brokers: ["kafka-01:9092", "kafka-02:9092"]
+  topic: apiguard.events
+  compression: zstd
+  batch:
+    max_bytes: 1048576
+    linger_ms: 200
+</code></pre>
+<p>事件 schema 固定为 <code>{ ts, agent_id, ns, pod, method, path, status, latency_ms, req_bytes, resp_bytes, token_hash, tags }</code>，<code>token_hash</code> 是 HMAC-SHA256 后前 16 字节，不可逆。</p></main></html>

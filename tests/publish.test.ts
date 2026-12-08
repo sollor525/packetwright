@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { draftView, writePage } from "../src/lib/library/pages";
 import { withdrawPage } from "../src/lib/library/publish";
 
-test("已发布的产品、手册和文章可撤回到草稿，公开版另存快照", async () => {
+test("已发布的项目和文章可撤回到草稿，公开版另存快照", async () => {
     const root = await mkdtemp(join(tmpdir(), "packetwright-publish-"));
     process.env.DATABASE_URL = "file:" + join(root, "site.db");
     const { prisma } = await import("../src/lib/db");
@@ -21,19 +21,9 @@ test("已发布的产品、手册和文章可撤回到草稿，公开版另存�
         const product = await prisma.product.create({
             data: { slug: "visible-product", name: "公开产品", summary: "对外介绍", published: true },
         });
-        const doc = await prisma.doc.create({
-            data: { productId: product.id, slug: "manual", title: "公开手册", published: true },
-        });
         const post = await prisma.post.create({
             data: { slug: "visible-post", title: "公开文章", content: "正文", published: true },
         });
-
-        // 手册撤回后返回所属产品编号，供后台定位编辑入口。
-        assert.equal(
-            await prisma.$transaction((tx) => withdrawPage(tx, "doc", doc.id, doc.editVersion)),
-            product.id,
-        );
-        assert.equal((await prisma.doc.findUniqueOrThrow({ where: { id: doc.id } })).published, false);
 
         await prisma.$transaction((tx) =>
             withdrawPage(tx, "product", product.id, product.editVersion),

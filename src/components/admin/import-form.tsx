@@ -7,19 +7,19 @@ import { Card, Field, Input, Select, Textarea } from "./ui";
 /** 每篇文档的可编辑选择，只在本次导入会话内有效。 */
 type Choice = {
     /** new 表示新建，也可以显式选择已有页面的网址。 */ target?: string;
-    /** 产品介绍、手册或博客。 */ role?: string;
+    /** 项目介绍或博客文章。 */ role?: string;
     /** 导入后使用的固定网址段。 */ slug?: string;
     /** 对外显示的标题。 */ title?: string;
     /** 勾选后略过这篇文档。 */ skip?: boolean;
 };
 /** 服务端解析的预览行，包含目标身份、外链图片、缺失引用和安全正文。 */
 type Preview = {
-    /** 所属产品的固定网址段。 */ group: string;
+    /** 所属项目的固定网址段。 */ group: string;
     /** 原稿在包内的完整路径。 */ path: string;
     /** 导入后可编辑的标题。 */ title: string;
     /** 目标的固定网址段。 */ slug: string;
     /** 对应站内路径。 */ url: string;
-    /** 产品介绍、手册或博客。 */ role: string;
+    /** 项目介绍或博客文章。 */ role: string;
     /** 当前目标站是否已有此页。 */ existing: boolean;
     /** 是否跳过写入。 */ skip: boolean;
     /** 作者可选择保存的远程图片地址。 */ remote: string[];
@@ -160,7 +160,7 @@ export default function ImportForm({
                         void upload([...e.dataTransfer.files]);
                     }}
                 >
-                    <Field label="所属产品">
+                    <Field label="所属项目">
                         <Select
                             value={product}
                             disabled={busy}
@@ -170,7 +170,7 @@ export default function ImportForm({
                                 setDigest("");
                             }}
                         >
-                            <option value="">博客或资料包中指定的产品</option>
+                            <option value="">博客或资料包中指定的项目</option>
                             {products.map((p) => (
                                 <option key={p.slug} value={p.slug}>
                                     {p.name}
@@ -273,8 +273,7 @@ export default function ImportForm({
                                             }
                                         >
                                             <option value="post">博客文章</option>
-                                            <option value="product">产品介绍</option>
-                                            <option value="doc">产品手册</option>
+                                            <option value="product">项目介绍</option>
                                         </Select>
                                     </Field>
                                     {(choices[p.path]?.role ?? p.role) !== "product" && (

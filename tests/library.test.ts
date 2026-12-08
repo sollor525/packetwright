@@ -106,7 +106,7 @@ test("外链图片可复制，跳转到内网的请求会在发起连接前被�
     assert.deepEqual(requests, ["/start", "/one.png", "/redirect"]);
 });
 
-test("产品草稿、链接、离线资料、定时备份及恢复在隔离库中往返", async () => {
+test("项目草稿、链接、离线资料、定时备份及恢复在隔离库中往返", async () => {
     const root = await mkdtemp(join(tmpdir(), "packetwright-library-"));
     process.env.DATABASE_URL = "file:" + join(root, "site.db");
     process.env.BACKUP_DIR = join(root, "backups");
@@ -122,13 +122,13 @@ test("产品草稿、链接、离线资料、定时备份及恢复在隔离库�
         const seed = () =>
             execFileSync(process.execPath, ["--import", "tsx", "prisma/seed.ts"], { stdio: "pipe" });
         seed();
-        assert.equal(await prisma.product.count({ where: { published: false } }), 6);
-        const p = await prisma.product.findUniqueOrThrow({ where: { slug: "nsm" } });
+        assert.equal(await prisma.product.count({ where: { published: false } }), 1);
+        const p = await prisma.product.findUniqueOrThrow({ where: { slug: "example-project" } });
         await prisma.$transaction((tx) => writePage(tx, "product", p.id, { description: "原公开版" }, true));
         const files = fixture();
         const url = "https://images.example.org/one.png";
         const opts = optionsSchema.parse({
-            product: "nsm",
+            product: "example-project",
             choices: { "README.md": { role: "product" } },
             mirrors: [url],
         });
@@ -141,9 +141,9 @@ test("产品草稿、链接、离线资料、定时备份及恢复在隔离库�
         const intro = plan.pages[0];
         const installLink = "manual/README.html#" + encodeURIComponent("安装步骤");
         assert.equal(intro.warnings.size, 1);
-        assert.equal(decodeURI(intro.refs[installLink]), "/products/nsm/docs/manual-readme#安装步骤");
+        assert.equal(decodeURI(intro.refs[installLink]), "/blog/manual-readme#安装步骤");
         const manual = plan.pages[1];
-        assert.equal(manual.refs["../README.md"], "/products/nsm");
+        assert.equal(manual.refs["../README.md"], "/projects/example-project");
         assert.match(manual.refs["../images/small.png"], /^\/media\/[a-f0-9]{64}$/);
         assert(manual.html.split(manual.refs["../images/small.png"]).length >= 4);
         assert.equal(
@@ -165,7 +165,8 @@ test("产品草稿、链接、离线资料、定时备份及恢复在隔离库�
         assert.equal(draftView(updated).description, "原公开版");
         // 恢复当前介绍作为导出样本，历史记录仍保留。
         await prisma.product.update({ where: { id: p.id }, data: { draft: null } });
-        const selection = (await catalog(prisma)).filter((c) => c.group === "nsm");
+        const wanted = new Set(["/projects/example-project", "/blog/manual-readme", "/blog/notes-readme"]);
+        const selection = (await catalog(prisma)).filter((c) => wanted.has(c.url));
         const zip = await prisma.$transaction((tx) =>
             exportBundle(
                 tx,
@@ -175,12 +176,12 @@ test("产品草稿、链接、离线资料、定时备份及恢复在隔离库�
             ),
         );
         const portable = await unpack(zip, "output.zip");
-        assert.match(portable.files.get("index.html")!.toString(), /read\/product\/nsm.html/);
-        const offline = load(portable.files.get("read/product/nsm.html")!.toString());
-        assert.equal(decodeURI(offline("a").first().attr("href")!), "../doc/nsm/manual-readme.html#安装步骤");
-        const offlineManual = load(portable.files.get("read/doc/nsm/manual-readme.html")!.toString());
-        assert.match(offlineManual("style").text(), /\.\.\/\.\.\/\.\.\/media\/[^"]+\.png/);
-        assert.match(offlineManual(".配色").attr("style")!, /\.\.\/\.\.\/\.\.\/media\//);
+        assert.match(portable.files.get("index.html")!.toString(), /read\/product\/example-project.html/);
+        const offline = load(portable.files.get("read/product/example-project.html")!.toString());
+        assert.equal(decodeURI(offline("a").first().attr("href")!), "../post/manual-readme.html#安装步骤");
+        const offlineManual = load(portable.files.get("read/post/manual-readme.html")!.toString());
+        assert.match(offlineManual("style").text(), /\.\.\/\.\.\/media\/[^"]+\.png/);
+        assert.match(offlineManual(".配色").attr("style")!, /\.\.\/\.\.\/media\//);
         const copy = planBundle(portable, [], optionsSchema.parse({}));
         assert.equal(copy.pages.length, 3);
         assert.equal(
@@ -190,7 +191,7 @@ test("产品草稿、链接、离线资料、定时备份及恢复在隔离库�
         assert.equal(copy.media.size, 1);
         const existing = planBundle(portable, await catalog(prisma), optionsSchema.parse({}));
         assert(existing.pages.every((q) => q.existing));
-        const data = await prisma.doc.findFirstOrThrow({ where: { slug: "manual-readme" } });
+        const data = await prisma.post.findFirstOrThrow({ where: { slug: "manual-readme" } });
         const rendered = renderDocument(
             data.content,
             data.contentFormat,
@@ -198,15 +199,15 @@ test("产品草稿、链接、离线资料、定时备份及恢复在隔离库�
         );
         assert(rendered.anchors.has("安装步骤"));
         await seed();
-        assert.equal(await prisma.doc.count(), 2);
+        assert.equal(await prisma.post.count(), 3);
         const name = await createBackup("manual");
         const bytes = await readFile(join(process.env.BACKUP_DIR!, name));
         const inspection = await inspectUpload(new Blob([new Uint8Array(bytes)]).stream());
         assert.equal(inspection.counts.Media, 1);
-        await prisma.doc.deleteMany();
+        await prisma.post.deleteMany();
         const safety = await restoreBackup(inspection.token);
         assert.match(safety, /^before-restore-/);
-        assert.equal(await prisma.doc.count(), 2);
+        assert.equal(await prisma.post.count(), 3);
         assert.equal(await prisma.media.count(), 1);
         assert.equal(await prisma.revision.count(), 1);
         await prisma.backupPolicy.create({ data: { id: 1, enabled: true, hours: 1, keep: 1 } });
@@ -240,7 +241,7 @@ test("产品草稿、链接、离线资料、定时备份及恢复在隔离库�
         await prisma.$transaction((tx) => writePage(tx, "product", p.id, {}, true));
         assert.equal(await prisma.screenshot.count(), 0);
         await assert.rejects(inspectUpload(new Blob(["无效的整站备份"]).stream()), /SQLite/);
-        assert.equal(await prisma.doc.count(), 2);
+        assert.equal(await prisma.post.count(), 3);
     } finally {
         await prisma.$disconnect();
         await rm(root, { recursive: true, force: true });

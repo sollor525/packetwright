@@ -2,7 +2,7 @@ import ImportForm from "@/components/admin/import-form";
 import { prisma } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
-/** 读取可选产品；从产品编辑页进入时预选归属。 */
+/** 读取可选项目；从项目编辑页进入时预选归属。 */
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ product?: string }> }) {
     const [products, params] = await Promise.all([
         prisma.product.findMany({

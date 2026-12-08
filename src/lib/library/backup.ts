@@ -11,7 +11,7 @@ import { documentReferences, managedImage, missingImage, refKey, renderDocument 
 import { localImage } from "./assets";
 import { pageLinks, type Transaction } from "./pages";
 
-const tables = ["Product", "Doc", "Post", "Screenshot", "Revision", "Media", "BackupPolicy"] as const;
+const tables = ["Product", "Post", "Screenshot", "Revision", "Media", "BackupPolicy"] as const;
 const marker = 0x50575431;
 const filename = /^(manual|scheduled|before-restore)-[\dTZ-]+-[\da-f-]{36}\.db$/;
 
@@ -93,7 +93,6 @@ async function includeLegacyImages(db: PrismaClient) {
                 if (links === row.links && draft === row.draft) continue;
                 const change = { where: { id: row.id }, data: { links, draft } };
                 if (item.kind === "product") await tx.product.update(change);
-                else if (item.kind === "doc") await tx.doc.update(change);
                 else await tx.post.update(change);
             }
             for (const rev of await tx.revision.findMany()) {
@@ -200,7 +199,7 @@ async function inspect(db: Transaction, prefix: "main" | "incoming") {
             "PRAGMA table_info(" + table + ")",
         );
         // 旧快照没有编辑版本和回收时间。只为这两个明确可升级的字段提供缺省值。
-        const optional = ["Product", "Doc", "Post"].includes(table) ? ["editVersion", "deletedAt"] : [];
+        const optional = ["Product", "Post"].includes(table) ? ["editVersion", "deletedAt"] : [];
         if (
             !expected.length ||
             actual.some((a) => !expected.some((c) => a.name === c.name && a.type === c.type)) ||
@@ -252,11 +251,8 @@ async function inspectImageReferences(db: Transaction) {
         check(name, images, url);
     }
     const fields = { id: true, slug: true, draft: true, links: true, contentFormat: true } as const;
-    const [products, docs, posts, shots, versions] = await Promise.all([
+    const [products, posts, shots, versions] = await Promise.all([
         db.product.findMany({ select: { ...fields, name: true, description: true } }),
-        db.doc.findMany({
-            select: { ...fields, title: true, content: true, product: { select: { slug: true } } },
-        }),
         db.post.findMany({ select: { ...fields, title: true, content: true } }),
         db.screenshot.findMany({
             select: { imageUrl: true, product: { select: { name: true, slug: true } } },
@@ -265,13 +261,7 @@ async function inspectImageReferences(db: Transaction) {
     ]);
     const owner = new Map<string, { name: string; url: string }>();
     const pages = [
-        ...products.map((r) => ({ row: r, name: r.name, url: "/products/" + r.slug, kind: "product" })),
-        ...docs.map((r) => ({
-            row: r,
-            name: r.title,
-            url: "/products/" + r.product.slug + "/docs/" + r.slug,
-            kind: "doc",
-        })),
+        ...products.map((r) => ({ row: r, name: r.name, url: "/projects/" + r.slug, kind: "product" })),
         ...posts.map((r) => ({ row: r, name: r.title, url: "/blog/" + r.slug, kind: "post" })),
     ];
     for (const { row, name, url, kind } of pages) {
@@ -280,7 +270,7 @@ async function inspectImageReferences(db: Transaction) {
         if (row.draft) inspectBody(name + "（待审稿 " + url + "）", JSON.parse(row.draft), url);
     }
     for (const shot of shots)
-        check(shot.product.name + "（图册）", [shot.imageUrl], "/products/" + shot.product.slug);
+        check(shot.product.name + "（图册）", [shot.imageUrl], "/projects/" + shot.product.slug);
     for (const rev of versions) {
         const page = owner.get(rev.kind + ":" + rev.pageId);
         if (page)

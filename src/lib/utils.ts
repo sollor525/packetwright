@@ -27,6 +27,12 @@ export function fmtDate(d: Date | string) {
   ).padStart(2, "0")}`;
 }
 
+/** 只显示年月，用于首页「最近更新」这类不关心具体日子的位置。 */
+export function fmtMonth(d: Date | string) {
+  const date = typeof d === "string" ? new Date(d) : d;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
 /** 后台编辑用：把 features JSON 转成「标题 | 描述」多行文本 */
 export function featuresToLines(raw: string): string {
   try {

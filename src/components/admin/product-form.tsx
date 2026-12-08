@@ -4,14 +4,14 @@ import { saveProduct } from "@/app/admin/actions";
 import { Field, Input, Select, Textarea, Card } from "./ui";
 import { featuresToLines } from "@/lib/utils";
 
-/** 编辑产品介绍及既有元数据；分开保存草稿与发布两个动作，已分配的网址只读。 */
+/** 编辑项目介绍及既有元数据；分开保存草稿与发布两个动作，已分配的网址只读。 */
 export default function ProductForm({ product: p }: { product?: Product }) {
     return (
-        <EditorForm save={saveProduct} version={p?.editVersion} label="产品编辑" className="space-y-4">
+        <EditorForm save={saveProduct} version={p?.editVersion} label="项目编辑" className="space-y-4">
             {p && <input type="hidden" name="id" value={p.id} />}
-            <Card title="产品介绍">
+            <Card title="项目介绍">
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="产品名称">
+                    <Field label="项目名称">
                         <Input name="name" required defaultValue={p?.name} />
                     </Field>
                     <Field label="固定网址段">
@@ -41,12 +41,12 @@ export default function ProductForm({ product: p }: { product?: Product }) {
                 </div>
             </Card>
             <details className="card p-5">
-                <summary>其他产品信息</summary>
+                <summary>其他项目信息</summary>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <Field label="英文名">
                         <Input name="enName" defaultValue={p?.enName} />
                     </Field>
-                    <Field label="产品状态">
+                    <Field label="项目状态">
                         <Input name="status" defaultValue={p?.status} />
                     </Field>
                     <Field label="版本">
@@ -83,7 +83,7 @@ export default function ProductForm({ product: p }: { product?: Product }) {
                     保存草稿
                 </button>
                 <button className="btn btn-primary" name="intent" value="publish">
-                    发布产品
+                    发布项目
                 </button>
             </div>
         </EditorForm>

@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { withdrawToDraft } from "@/app/admin/actions";
 import type { PageKind } from "@/lib/library/pages";
 
-const NOUN: Record<PageKind, string> = { product: "产品", post: "文章", doc: "手册" };
+const NOUN: Record<PageKind, string> = { product: "项目", post: "文章" };
 
 /**
  * 把已发布页面撤回到草稿。撤回后访客立即看不到，内容与网址保留，

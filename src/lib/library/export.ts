@@ -24,7 +24,7 @@ export async function exportBundle(
 ) {
     const chosen = await catalog(tx, selected);
     if (!chosen.length || chosen.length !== selected.size)
-        throw new Error("请选择仍存在的产品、手册或文章。");
+        throw new Error("请选择仍存在的项目或文章。");
     if (edition === "published" && chosen.some((p) => !p.visible))
         throw new Error("所选页面含未公开资料。请改选已发布页面，或显式选择含草稿的交接包。");
     const list = chosen.map((entry) => {
@@ -36,7 +36,7 @@ export async function exportBundle(
     const manifest: Manifest = { version: 1, pages: [] };
     const paths = new Map(
         list.map((p) => {
-            const prefix = p.kind + "/" + (p.kind === "doc" ? p.group + "/" : "") + p.row.slug;
+            const prefix = p.kind + "/" + p.row.slug;
             return [
                 p.url,
                 {
@@ -151,7 +151,7 @@ export async function exportBundle(
             sort: s.sort,
             path: assets.get(s.imageUrl) || s.imageUrl,
         }));
-        if (shots.length) html.html += '<section id="shots"><h2>产品界面</h2>';
+        if (shots.length) html.html += '<section id="shots"><h2>项目界面</h2>';
         for (const shot of shots) {
             const url = shot.path.startsWith("media/")
                 ? posix.relative(posix.dirname(dest.read), shot.path)
@@ -177,15 +177,6 @@ export async function exportBundle(
                         )
                         .join("") +
                     "</dl></details>";
-            const manuals = list
-                .filter((p) => p.kind === "doc" && p.group === entry.group)
-                .map((p) => {
-                    const href = posix.relative(posix.dirname(dest.read), paths.get(p.url)!.read);
-                    return '<li><a href="' + escapeText(href) + '">' + escapeText(p.title) + "</a></li>";
-                })
-                .join("");
-            if (manuals)
-                html.html += '<section id="docs"><h2>产品手册</h2><ul>' + manuals + "</ul></section>";
         }
         files.add(dest.source, Buffer.from(body));
         files.add(dest.read, Buffer.from(standalone(entry.title, html)));

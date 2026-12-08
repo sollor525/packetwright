@@ -50,7 +50,7 @@ export const optionsSchema = z.object({
         .record(
             z.object({
                 target: z.string().optional(),
-                role: z.enum(["product", "doc", "post", "skip"]).optional(),
+                role: z.enum(["product", "post", "skip"]).optional(),
                 slug: slugField.optional(),
                 title: z.string().min(1).max(240).optional(),
                 skip: z.boolean().optional(),
@@ -64,7 +64,7 @@ export type ImportOptions = z.infer<typeof optionsSchema>;
 /** 计算稳定站内地址。 */
 function pageUrl(role: PageKind, group: string, slug: string) {
     if (role === "post") return "/blog/" + slug;
-    return "/products/" + group + (role === "doc" ? "/docs/" + slug : "");
+    return "/projects/" + group;
 }
 
 /** 把随包样式表存入可编辑的 HTML，并将其中的图片换算到正文所在目录。 */
@@ -150,10 +150,10 @@ export function planBundle(
         const meta = parseDocument(path, original);
         const item = manifest?.pages.find((entry) => entry.path === path);
         const choice = opts.choices[path];
-        const role = choice?.role || item?.kind || (opts.product ? "doc" : "post");
-        const kind = role === "skip" ? item?.kind || (opts.product ? "doc" : "post") : role;
+        const role = choice?.role || item?.kind || "post";
+        const kind = role === "skip" ? item?.kind || "post" : role;
         const group = kind === "post" ? "" : opts.product || item?.group || "";
-        if (kind !== "post" && !group) throw new Error("请先选择文档所属的产品。");
+        if (kind !== "post" && !group) throw new Error("请先选择文档所属的项目。");
         const override =
             choice?.target && choice.target !== "new"
                 ? current.find(
@@ -217,17 +217,6 @@ export function planBundle(
             html: "",
         };
     });
-    if (
-        pages.some(
-            (p) =>
-                !p.skip &&
-                p.kind === "doc" &&
-                !current.some((c) => !c.removed && c.url === "/products/" + p.group) &&
-                !pages.some((q) => !q.skip && q.kind === "product" && q.group === p.group),
-        )
-    ) {
-        throw new Error("请同时选择所属产品，或选择目标站已有的产品。");
-    }
 
     const packaged = new Map(pages.filter((p) => !p.skip || p.existing).map((p) => [p.path, p]));
     const oldAnchors = new Map<string, Set<string>>();
@@ -491,18 +480,6 @@ export async function commitBundle(tx: Transaction, plan: ReturnType<typeof plan
                         page.item?.fields.summary ??
                         (page.existing ? page.existing.summary : page.meta.excerpt),
                 },
-                false,
-            );
-        } else if (page.kind === "doc") {
-            const owner = await tx.product.findUniqueOrThrow({
-                where: { slug: page.group },
-                select: { id: true },
-            });
-            await writePage(
-                tx,
-                "doc",
-                page.existing?.row.id ?? null,
-                { ...base, productId: owner.id, title: page.title, content: page.content },
                 false,
             );
         } else {

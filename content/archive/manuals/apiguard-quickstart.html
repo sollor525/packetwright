@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>快速开始 · APIGuard</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{overflow:auto}table{border-collapse:collapse}td,th{padding:.4em;border:1px solid #999}</style><main class="html-doc"><h1>快速开始 · APIGuard</h1><h2 id="1-前置条件">1. 前置条件</h2>
+<ul>
+<li>Linux 内核 ≥ 5.10（推荐 5.15 LTS），开启 <code>CONFIG_BPF_SYSCALL</code>、<code>CONFIG_DEBUG_INFO_BTF</code></li>
+<li>容器运行时：containerd 1.6+ 或 Docker 20.10+</li>
+<li>需要 <code>CAP_BPF</code>、<code>CAP_PERFMON</code>、<code>CAP_SYS_ADMIN</code></li>
+</ul>
+<pre><code class="language-bash"># 检查 BTF 是否可用
+ls /sys/kernel/btf/vmlinux &amp;&amp; echo "BTF OK"
+</code></pre>
+<h2 id="2-以-daemonset-方式部署">2. 以 DaemonSet 方式部署</h2>
+<pre><code class="language-yaml">apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: apiguard-agent
+  namespace: apiguard
+spec:
+  selector:
+    matchLabels: { app: apiguard-agent }
+  template:
+    metadata:
+      labels: { app: apiguard-agent }
+    spec:
+      hostPID: true
+      hostNetwork: true
+      containers:
+        - name: agent
+          image: registry.local/apiguard/agent:0.9.3
+          securityContext:
+            privileged: true
+          env:
+            - name: APIGUARD_SERVER
+              value: "https://apiguard.internal:9443"
+            - name: APIGUARD_TOKEN
+              valueFrom:
+                secretKeyRef: { name: apiguard, key: token }
+          volumeMounts:
+            - { name: btf, mountPath: /sys/kernel/btf, readOnly: true }
+            - { name: run, mountPath: /var/run/apiguard }
+      volumes:
+        - { name: btf, hostPath: { path: /sys/kernel/btf } }
+        - { name: run, hostPath: { path: /var/run/apiguard } }
+</code></pre>
+<h2 id="3-指定要观测的命名空间">3. 指定要观测的命名空间</h2>
+<pre><code class="language-bash">apiguard-cli scope add --namespace prod-payment --namespace prod-order
+apiguard-cli scope add --namespace prod-payment --include-port 8080,9090
+</code></pre>
+<p>不加 scope 时 agent 会观测宿主机上所有 TCP 流量，数据量会非常大。</p>
+<h2 id="4-生成第一份-api-清单">4. 生成第一份 API 清单</h2>
+<pre><code class="language-bash">apiguard-cli discover --since 1h --format table
+</code></pre>
+<pre><code class="language-text">METHOD  PATH                          CALLS   P99     SOURCE      DOC
+GET     /api/v1/orders                128,402 12ms    observed    ✓
+POST    /api/v1/orders                21,330  38ms    observed    ✓
+GET     /api/v1/orders/{id}/items     96,118  9ms     observed    ✗ 影子
+POST    /api/v1/internal/reindex      1,204   412ms   observed    ✗ 影子
+GET     /api/v1/users/{id}/profile    8,921   15ms    observed    ✓
+</code></pre>
+<p>带 <code>影子</code> 标记的两条就是文档里没有的接口，建议先确认归属再决定是否下线。</p></main></html>

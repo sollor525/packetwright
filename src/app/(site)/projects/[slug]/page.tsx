@@ -1,40 +1,35 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import DocumentBody from "@/components/document-body";
-import { ArrowRight, ArrowUpRight, BookIcon, MailIcon } from "@/components/icons";
+import { ArrowUpRight, MailIcon } from "@/components/icons";
 import { routeSlug } from "@/lib/library/pages";
+import { documentOutline } from "@/lib/library/document";
 import { prisma } from "@/lib/db";
 import { productOverview } from "@/lib/library/product";
 import { accent } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
-/** 在数据库中过滤产品及手册公开状态，页面和元数据使用同一可见性。 */
+/** 在数据库中过滤项目公开状态，页面和元数据使用同一可见性。 */
 async function getProduct(slug: string) {
     return prisma.product.findFirst({
         where: { slug: routeSlug(slug), deletedAt: null, published: true },
-        include: {
-            docs: {
-                select: { id: true, slug: true, title: true, kind: true },
-                where: { deletedAt: null, published: true },
-                orderBy: { sort: "asc" },
-            },
-            shots: { orderBy: { sort: "asc" } },
-        },
+        include: { shots: { orderBy: { sort: "asc" } } },
     });
 }
 
-/** 返回已公开产品的分享标题。 */
+/** 返回已公开项目的分享标题。 */
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
     const p = await getProduct((await params).slug);
-    return p ? { title: p.name, description: p.summary } : { title: "产品不存在" };
+    return p ? { title: p.name, description: p.summary } : { title: "项目不存在" };
 }
 
-/** 首屏说明使用场景，正文居左、目录与资料居右，窄屏自动堆叠。 */
+/** 首屏说明解决什么问题，正文居左、信息卡与目录居右，界面截图放在文末。 */
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
     const p = await getProduct((await params).slug);
     if (!p) notFound();
     const overview = productOverview(p);
     const { features } = overview;
+    const outline = documentOutline(p.description, p.contentFormat, p.name);
     const a = accent(p.accent);
     return (
         <div className="page-backdrop">
@@ -42,8 +37,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
             <div className="shell relative py-12">
                 <nav className="flex flex-wrap items-center gap-2 text-[12.5px] text-faint">
-                    <Link href="/products" className="transition-colors hover:text-brand">
-                        产品介绍
+                    <Link href="/projects" className="transition-colors hover:text-brand">
+                        项目
                     </Link>
                     <span>/</span>
                     <span className="text-fg">{p.name}</span>
@@ -87,7 +82,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                     <div className="min-w-0 space-y-14">
                         {p.description && (
                             <section id="overview">
-                                <h2 className="section-title mb-5">产品介绍</h2>
+                                <h2 className="section-title mb-5">项目介绍</h2>
                                 <DocumentBody
                                     title={p.name}
                                     format={p.contentFormat}
@@ -113,7 +108,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
                         {p.shots.length > 0 && (
                             <section id="shots">
-                                <h2 className="section-title mb-5">产品界面</h2>
+                                <h2 className="section-title mb-5">界面截图</h2>
                                 <div className="space-y-5">
                                     {p.shots.map((s) => (
                                         <figure className="card overflow-hidden" key={s.id}>
@@ -144,46 +139,76 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                     </div>
 
                     <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-                        {p.docs.length > 0 && (
-                            <nav className="card card-top p-5" aria-label="产品手册">
-                                <div className="flex items-center gap-2">
-                                    <BookIcon className="h-4 w-4 text-brand" />
-                                    <span className="mono text-[11px] tracking-[0.18em] text-faint">手册目录</span>
+                        <div className="card card-top p-5">
+                            <div className="mono text-[11px] tracking-[0.18em] text-faint">项目信息</div>
+                            <dl className="mt-4 space-y-3">
+                                <div>
+                                    <dt className="text-[12px] text-faint">类别</dt>
+                                    <dd className="mt-0.5 text-[13.5px] leading-6 text-fg">{overview.category}</dd>
                                 </div>
-                                <ul className="mt-4 space-y-1">
-                                    {p.docs.map((d) => (
-                                        <li key={d.id}>
-                                            <Link
-                                                className="group flex items-start justify-between gap-3 rounded-lg px-2.5 py-2 text-[13.5px] leading-6 text-dim transition-colors hover:bg-white/[0.04] hover:text-fg"
-                                                href={"/products/" + p.slug + "/docs/" + d.slug}
+                                {overview.details.map(([k, v]) => (
+                                    <div key={k}>
+                                        <dt className="text-[12px] text-faint">{k}</dt>
+                                        <dd className="mt-0.5 text-[13.5px] leading-6 text-fg">{v}</dd>
+                                    </div>
+                                ))}
+                                <div>
+                                    <dt className="text-[12px] text-faint">对外入口</dt>
+                                    <dd className="mt-1 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
+                                        {overview.demo ? (
+                                            <a
+                                                className="inline-flex items-center gap-1 text-brand transition-opacity hover:opacity-80"
+                                                href={overview.demo}
+                                                target="_blank"
+                                                rel="noreferrer"
                                             >
-                                                <span className="min-w-0">{d.title}</span>
-                                                <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
-                                            </Link>
+                                                在线演示
+                                                <ArrowUpRight className="h-3.5 w-3.5" />
+                                            </a>
+                                        ) : null}
+                                        {overview.repo ? (
+                                            <a
+                                                className="inline-flex items-center gap-1 text-brand transition-opacity hover:opacity-80"
+                                                href={overview.repo}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                            >
+                                                项目源码
+                                                <ArrowUpRight className="h-3.5 w-3.5" />
+                                            </a>
+                                        ) : null}
+                                        {!overview.demo && !overview.repo && (
+                                            <span className="text-dim">暂未公开</span>
+                                        )}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        {outline.length > 1 && (
+                            <nav className="card p-5" aria-label="本页目录">
+                                <div className="mono text-[11px] tracking-[0.18em] text-faint">本页目录</div>
+                                <ul className="mt-3 space-y-1">
+                                    {outline.map((item) => (
+                                        <li key={item.id}>
+                                            <a
+                                                href={"#" + item.id}
+                                                className={`block rounded-lg py-1.5 text-[13px] leading-6 text-dim transition-colors hover:bg-white/[0.04] hover:text-fg ${
+                                                    item.level === 3 ? "pl-6" : "pl-2.5"
+                                                }`}
+                                            >
+                                                {item.text}
+                                            </a>
                                         </li>
                                     ))}
                                 </ul>
                             </nav>
                         )}
 
-                        {overview.details.length > 0 && (
-                            <div className="card p-5">
-                                <div className="mono text-[11px] tracking-[0.18em] text-faint">版本与技术资料</div>
-                                <dl className="mt-4 space-y-3">
-                                    {overview.details.map(([k, v]) => (
-                                        <div key={k}>
-                                            <dt className="text-[12px] text-faint">{k}</dt>
-                                            <dd className="mt-0.5 text-[13.5px] leading-6 text-fg">{v}</dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                            </div>
-                        )}
-
                         <div className="card p-5">
                             <div className="mono text-[11px] tracking-[0.18em] text-faint">反馈</div>
                             <p className="mt-3 text-[13px] leading-6 text-dim">
-                                文档有误或想补充使用场景？直接发邮件给作者。
+                                对项目有疑问，或者想交流实现细节？直接发邮件给作者。
                             </p>
                             <Link
                                 href="/about#contact"

@@ -7,7 +7,6 @@ import { prisma } from "@/lib/db";
 import { editGallery, kinds, writePage, type PageKind } from "@/lib/library/pages";
 import { withdrawPage } from "@/lib/library/publish";
 import { imageFile } from "@/lib/library/media";
-import { addIntroductions } from "@/lib/library/templates";
 import { changeTrash } from "@/lib/library/trash";
 import { clearImageAccess } from "@/lib/library/image-access";
 import { MAX_ENTRY } from "@/lib/library/archive";
@@ -27,15 +26,15 @@ function integer(fd: FormData, key: string, fallback = 0) {
     return value;
 }
 
-/** 只允许可在浏览器查看的产品外链或本站绝对路径。 */
+/** 只允许可在浏览器查看的项目外链或本站绝对路径。 */
 function webLink(value: string) {
     if (!value || /^\/(?![/\\])/.test(value) || /^https?:\/\//i.test(value)) return value;
     throw new Error("请输入 HTTP(S) 地址或本站路径。");
 }
 
-/** 返回编辑入口，手册在其所属产品的文档区编辑。 */
-function editor(kind: PageKind, id: string, group = "") {
-    return kind === "post" ? "/admin/posts/" + id : "/admin/products/" + (group || id);
+/** 返回编辑入口，项目与文章各有独立的编辑页。 */
+function editor(kind: PageKind, id: string) {
+    return kind === "post" ? "/admin/posts/" + id : "/admin/products/" + id;
 }
 
 /** 将可修正的保存错误交回原表单，避免浏览器丢失尚未提交的输入。 */
@@ -56,23 +55,22 @@ async function save(
     fields: Record<string, unknown>,
     publish: boolean,
     expected: string,
-    group = "",
 ) {
-    let destination = editor(kind, id || "new", group);
+    let destination = editor(kind, id || "new");
     try {
         const page = await prisma.$transaction((tx) =>
             writePage(tx, kind, id || null, fields, publish === true, id ? expected : undefined),
         );
-        destination = editor(kind, page.id, group);
+        destination = editor(kind, page.id);
     } catch (error) {
         return formError(error);
     }
     clearImageAccess();
     revalidatePath("/", "layout");
-    return { destination: destination + "?saved=1" + (kind === "doc" ? "#docs" : "") };
+    return { destination: destination + "?saved=1" };
 }
 
-/** 保存产品基本信息与可编辑正文；只有发布操作会替换访客所见版本。 */
+/** 保存项目基本信息与可编辑正文；只有发布操作会替换访客所见版本。 */
 export async function saveProduct(publish: boolean, fd: FormData) {
     await requireAuth();
     const features = str(fd, "features")
@@ -114,30 +112,6 @@ export async function saveProduct(publish: boolean, fd: FormData) {
     );
 }
 
-/** 保存指定产品的手册；只接受其原有归属，防止错误表单把文档移往另一产品。 */
-export async function saveDoc(publish: boolean, fd: FormData) {
-    await requireAuth();
-    const productId = str(fd, "productId");
-    const id = str(fd, "docId");
-    if (id) await prisma.doc.findUniqueOrThrow({ where: { id, productId }, select: { id: true } });
-    return save(
-        "doc",
-        id,
-        {
-            title: str(fd, "title"),
-            slug: str(fd, "docSlug"),
-            productId,
-            kind: str(fd, "kind", "使用手册"),
-            content: str(fd, "content"),
-            contentFormat: str(fd, "contentFormat", "markdown"),
-            sort: integer(fd, "sort"),
-        },
-        publish,
-        str(fd, "editVersion"),
-        productId,
-    );
-}
-
 /** 保存文章草稿或显式发布，保留阅读量及原始网址。 */
 export async function savePost(publish: boolean, fd: FormData) {
     await requireAuth();
@@ -169,13 +143,13 @@ export async function restoreRevision(_publish: boolean, fd: FormData) {
             writePage(tx, kind, rev.pageId, JSON.parse(rev.snapshot), false, str(fd, "editVersion")),
         );
         revalidatePath("/admin", "layout");
-        return { destination: editor(kind, page.id, "productId" in page ? page.productId : "") + "?saved=1" };
+        return { destination: editor(kind, page.id) + "?saved=1" };
     } catch (error) {
         return formError(error);
     }
 }
 
-/** 把页面撤回到草稿：留存公开版快照，父产品撤回后其手册也对访客隐藏。 */
+/** 把页面撤回到草稿：留存公开版快照，之后可从这里恢复。 */
 export async function withdrawToDraft(
     _state: { error?: string; ok?: boolean },
     fd: FormData,
@@ -244,7 +218,7 @@ export async function addShot(_publish: boolean, fd: FormData) {
             const data = {
                 id: id || crypto.randomUUID(),
                 imageUrl,
-                title: str(fd, "title") || "产品界面",
+                title: str(fd, "title") || "项目界面",
                 caption: str(fd, "caption"),
                 sort: integer(fd, "sort", 99),
             };
@@ -266,7 +240,7 @@ export async function addShot(_publish: boolean, fd: FormData) {
     }
 }
 
-/** 从指定产品移除截图展示，历史正文仍可使用同一图片。 */
+/** 从指定项目移除截图展示，历史正文仍可使用同一图片。 */
 export async function deleteShot(_publish: boolean, fd: FormData) {
     await requireAuth();
     try {
@@ -291,15 +265,4 @@ export async function deleteShot(_publish: boolean, fd: FormData) {
 export async function logout() {
     await signOut();
     redirect("/admin/login");
-}
-
-/** 在已有站点手动补入首批产品草稿，同一网址已存在时保留作者编辑。 */
-export async function addProductIntroductions() {
-    await requireAuth();
-    const added = await prisma.$transaction(async (tx) => {
-        await tx.$executeRawUnsafe('UPDATE "Product" SET sort=sort WHERE 0');
-        return addIntroductions(tx);
-    });
-    revalidatePath("/admin", "layout");
-    redirect("/admin/maintenance?added=" + added);
 }

@@ -3,15 +3,15 @@ import "./globals.css";
 
 export const metadata: Metadata = {
     title: {
-        default: "Packetwright · 网络安全产品介绍",
+        default: "Packetwright · 个人项目与技术笔记",
         template: "%s · Packetwright",
     },
-    description: "从实际问题出发，了解网络安全产品的用途、使用场景和相关手册。",
-    keywords: ["NDR", "API 安全", "IPS", "VPP", "eBPF", "网络安全", "流量分析"],
+    description: "网络数据面与安全方向的个人项目，以及做这些项目时留下的实测记录与排查过程。",
+    keywords: ["NDR", "API 安全", "IPS", "VPP", "AF_XDP", "DPDK", "eBPF", "流量分析"],
     authors: [{ name: "Packetwright" }],
     openGraph: {
-        title: "Packetwright · 网络安全产品介绍",
-        description: "了解网络安全产品可以解决哪些问题，阅读产品手册与博客。",
+        title: "Packetwright · 个人项目与技术笔记",
+        description: "自己做的网络与安全项目，以及相关的技术笔记。",
         type: "website",
     },
 };

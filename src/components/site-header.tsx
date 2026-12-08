@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const NAV = [
-    { href: "/products", label: "产品" },
-    { href: "/blog", label: "博客" },
+    { href: "/projects", label: "项目" },
+    { href: "/blog", label: "技术笔记" },
     { href: "/about", label: "关于" },
 ];
 
@@ -45,7 +45,7 @@ export default function SiteHeader() {
                             PACKETWRIGHT
                         </span>
                         <span className="mt-1 text-[9.5px] tracking-[0.12em] text-faint">
-                            网络安全产品与工程笔记
+                            个人项目与技术笔记
                         </span>
                     </span>
                 </Link>

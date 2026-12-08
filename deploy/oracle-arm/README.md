@@ -169,6 +169,35 @@ sudo docker compose up -d --build
 
 **停掉实例前**先 `sudo docker compose stop`，避免 SQLite 写入被硬切断。
 
+### 8.1 本次升级要动数据库结构（删掉产品手册表）
+
+新版本把「产品 + 手册 + 博客」收敛成「项目 + 文章」，数据库里的 `Doc` 表连同九篇手册记录要一并删除。手册原文已导出为静态 HTML，放在仓库的 `content/archive/manuals/`，不进站点，需要时从仓库取。
+
+容器启动时会自动执行 `prisma db push`，但删表属于有数据丢失的变更，**默认会被拒绝**，直接重启会导致容器起不来。所以按下面顺序做一次：
+
+```bash
+cd /opt/packetwright
+sudo docker compose down
+sudo cp data/site.db data/site.db.bak-$(date +%F)        # 先留一份，删表不可回滚
+git pull
+sudo docker compose build
+# 只做结构同步，接受删掉 Doc 表；不启动站点
+sudo docker compose run --rm --entrypoint sh site \
+  -c "npx prisma db push --skip-generate --accept-data-loss"
+sudo docker compose up -d
+sudo docker compose logs -f --tail 50
+```
+
+`run` 那一步会打印 `You are about to drop the "Doc" table`，看到它继续往下走就说明删表成功。之后正常启动不会再提示。
+
+核对三件事：
+
+1. `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/projects` 返回 200；
+2. 后台能登录，项目列表里原有项目都在、截图还在；
+3. 旧手册地址 `/projects/<项目>/docs/<手册>` 现在返回 404，这是预期的，站点里已没有指向它的链接。
+
+如果之前在本机保留过旧版整站备份，**不要**再用它恢复：那份备份里带 `Doc` 表，恢复后下次启动又会被 `db push` 挡住。要恢复内容，用升级后新做的备份。
+
 ## 9. 备份
 
 在后台「备份与导出」手动创建、下载或检查整站备份，也可以开启定时备份。容器默认将副本写入宿主机 data/backups。迁移时在同数据结构版本的新实例上登录后台，上传备份、核对各类内容的数量，再确认恢复。详细步骤见[主站维护说明](../../README.md#六备份恢复与资料导出)。

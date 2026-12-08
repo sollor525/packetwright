@@ -5,12 +5,12 @@ import { Card } from "./ui";
 
 /** 供下载清单使用的最小数据，标题和状态对应作者实际选择的版本。 */
 export type ExportChoice = {
-    /** 页面编号、类型和所属产品。 */ id: string;
+    /** 页面编号、类型和所属项目。 */ id: string;
     /** 页面类型。 */ kind: string;
-    /** 产品路径段。 */ group: string;
+    /** 项目路径段。 */ group: string;
     /** 当前编辑标题。 */ title: string;
     /** 公开主记录标题。 */ liveTitle: string;
-    /** 访客能否看到，包括所属产品的公开状态。 */ visible: boolean;
+    /** 访客能否看到，包括所属项目的公开状态。 */ visible: boolean;
     /** 当前编辑版本是否为草稿，包括从未发布的独立稿。 */ hasDraft: boolean;
 };
 
@@ -51,7 +51,7 @@ export default function ExportForm({ items }: { items: ExportChoice[] }) {
                 : p.visible
                   ? "已发布版"
                   : working
-                    ? "已发布版（所属产品尚未公开）"
+                    ? "已发布版（所属项目尚未公开）"
                     : "尚未公开";
         return (
             <label className="ml-3 block" key={p.id}>
@@ -61,7 +61,7 @@ export default function ExportForm({ items }: { items: ExportChoice[] }) {
                     disabled={!working && !p.visible}
                     value={p.kind + ":" + p.id}
                 />{" "}
-                {p.kind === "product" ? "产品介绍与截图" : title} · {status}
+                {p.kind === "product" ? title + "（项目介绍与截图）" : title} · {status}
             </label>
         );
     }
@@ -83,15 +83,12 @@ export default function ExportForm({ items }: { items: ExportChoice[] }) {
                     </select>
                 </label>
                 <div key={edition}>
-                    {items
-                        .filter((p) => p.kind === "product")
-                        .map((p) => (
-                            <fieldset key={p.id} className="my-3">
-                                <legend>{edition === "working" ? p.title : p.liveTitle}</legend>
-                                {option(p)}
-                                {items.filter((d) => d.kind === "doc" && d.group === p.group).map(option)}
-                            </fieldset>
-                        ))}
+                    {items.some((p) => p.kind === "product") && (
+                        <fieldset>
+                            <legend>项目介绍</legend>
+                            {items.filter((p) => p.kind === "product").map(option)}
+                        </fieldset>
+                    )}
                     {items.some((p) => p.kind === "post") && (
                         <fieldset>
                             <legend>博客文章</legend>

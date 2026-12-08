@@ -12,7 +12,7 @@ export default function NotFound() {
         </p>
         <div className="mt-8 flex justify-center gap-3">
           <Link href="/" className="btn btn-primary">返回首页</Link>
-          <Link href="/products" className="btn">看看产品</Link>
+          <Link href="/projects" className="btn">看看项目</Link>
         </div>
       </div>
     </div>

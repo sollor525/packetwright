@@ -149,6 +149,19 @@ export function renderDocument(
     return { html: sanitizeHtml($.html(), cleanOptions), css, anchors };
 }
 
+/** 提取正文的二级、三级标题，供详情页生成目录；编号与正文渲染结果一致。 */
+export function documentOutline(content: string, format: string, displayTitle?: string) {
+    if (!content) return [] as { level: number; id: string; text: string }[];
+    const $ = load(renderDocument(content, format, undefined, displayTitle).html, {}, false);
+    const items: { level: number; id: string; text: string }[] = [];
+    $("h2,h3").each((_, el) => {
+        const id = $(el).attr("id");
+        const text = $(el).text().trim();
+        if (id && text) items.push({ level: Number(el.tagName.slice(1)), id, text });
+    });
+    return items;
+}
+
 /** 把处理后的静态正文用于浏览器文档或离线阅读，标题单独转义。 */
 export function standalone(title: string, body: ReturnType<typeof renderDocument>) {
     const escaped = title

@@ -11,29 +11,21 @@ export const dynamic = "force-dynamic";
 export default async function Preview({ params }: { params: Promise<{ path: string[] }> }) {
     await requireAuth();
     const { path } = await params;
-    const [section, slug, docs, docSlug] = path.map(routeSlug);
+    const [section, slug] = path.map(routeSlug);
     const singlePage = path.length === 2 && (section === "products" || section === "blog");
-    if (!singlePage && !(path.length === 4 && section === "products" && docs === "docs")) notFound();
+    if (!singlePage) notFound();
     const product =
         section === "products"
             ? await prisma.product.findUnique({
                   where: { slug, deletedAt: null },
-                  include: {
-                      docs: { where: { deletedAt: null }, orderBy: { sort: "asc" } },
-                      shots: { orderBy: { sort: "asc" } },
-                  },
+                  include: { shots: { orderBy: { sort: "asc" } } },
               })
             : null;
     const post =
         section === "blog" && path.length === 2
             ? await prisma.post.findUnique({ where: { slug, deletedAt: null } })
             : null;
-    const row =
-        path.length === 4 && docs === "docs"
-            ? product?.docs.find((d) => d.slug === docSlug)
-            : path.length === 2
-              ? product || post
-              : null;
+    const row = path.length === 2 ? product || post : null;
     if (!row) notFound();
     const page = draftView(row);
     const overview = "description" in page ? productOverview(page) : null;
@@ -64,26 +56,12 @@ export default async function Preview({ params }: { params: Promise<{ path: stri
                 </section>
             )}
             {product &&
-                path.length === 2 &&
                 editGallery(product, product.shots).map((shot) => (
                     <figure key={shot.id}>
                         <img alt={shot.title} src={shot.imageUrl} />
                         <figcaption>{shot.caption}</figcaption>
                     </figure>
                 ))}
-            {product && path.length === 2 && (
-                <nav aria-label="产品手册">
-                    {product.docs.map((d) => (
-                        <Link
-                            className="block text-brand"
-                            key={d.id}
-                            href={"/admin/preview/products/" + slug + "/docs/" + d.slug}
-                        >
-                            {draftView(d).title}
-                        </Link>
-                    ))}
-                </nav>
-            )}
         </article>
     );
 }
