@@ -122,8 +122,9 @@ test("项目草稿、链接、离线资料、定时备份及恢复在隔离库�
         const seed = () =>
             execFileSync(process.execPath, ["--import", "tsx", "prisma/seed.ts"], { stdio: "pipe" });
         seed();
-        assert.equal(await prisma.product.count({ where: { published: false } }), 1);
-        const p = await prisma.product.findUniqueOrThrow({ where: { slug: "example-project" } });
+        assert.equal(await prisma.product.count({ where: { published: false } }), 6);
+        const sampleImages = await prisma.media.count();
+        const p = await prisma.product.create({ data: { name: "归档用例", slug: "example-project", published: false } });
         await prisma.$transaction((tx) => writePage(tx, "product", p.id, { description: "原公开版" }, true));
         const files = fixture();
         const url = "https://images.example.org/one.png";
@@ -203,12 +204,12 @@ test("项目草稿、链接、离线资料、定时备份及恢复在隔离库�
         const name = await createBackup("manual");
         const bytes = await readFile(join(process.env.BACKUP_DIR!, name));
         const inspection = await inspectUpload(new Blob([new Uint8Array(bytes)]).stream());
-        assert.equal(inspection.counts.Media, 1);
+        assert.equal(inspection.counts.Media, sampleImages + 1);
         await prisma.post.deleteMany();
         const safety = await restoreBackup(inspection.token);
         assert.match(safety, /^before-restore-/);
         assert.equal(await prisma.post.count(), 3);
-        assert.equal(await prisma.media.count(), 1);
+        assert.equal(await prisma.media.count(), sampleImages + 1);
         assert.equal(await prisma.revision.count(), 1);
         await prisma.backupPolicy.create({ data: { id: 1, enabled: true, hours: 1, keep: 1 } });
         await Promise.all([runScheduled(), runScheduled()]);
@@ -220,7 +221,7 @@ test("项目草稿、链接、离线资料、定时备份及恢复在隔离库�
         const shot = { title: "导入图", imageUrl: manual.refs["../images/small.png"], sort: 0 };
         await prisma.$transaction((tx) => writePage(tx, "product", p.id, { gallery: [shot] }, false));
         const pending = await prisma.product.findUniqueOrThrow({ where: { id: p.id } });
-        assert.equal(await prisma.screenshot.count(), 0);
+        assert.equal(await prisma.screenshot.count({ where: { productId: p.id } }), 0);
         assert.equal(editGallery(pending, [])[0].title, shot.title);
         const withGallery = await prisma.$transaction((tx) =>
             exportBundle(tx, new Set(["product:" + p.id]), "https://site.example.org", "working"),
@@ -233,13 +234,13 @@ test("项目草稿、链接、离线资料、定时备份及恢复在隔离库�
         assert.equal(copyWithGallery.pages[0].item?.shots.length, 1);
         assert.equal(copyWithGallery.media.size, 1);
         await prisma.$transaction((tx) => writePage(tx, "product", p.id, {}, true));
-        assert.equal(await prisma.screenshot.count(), 1);
+        assert.equal(await prisma.screenshot.count({ where: { productId: p.id } }), 1);
         await prisma.$transaction((tx) =>
             writePage(tx, "product", p.id, JSON.parse(earlier.snapshot), false),
         );
-        assert.equal(await prisma.screenshot.count(), 1);
+        assert.equal(await prisma.screenshot.count({ where: { productId: p.id } }), 1);
         await prisma.$transaction((tx) => writePage(tx, "product", p.id, {}, true));
-        assert.equal(await prisma.screenshot.count(), 0);
+        assert.equal(await prisma.screenshot.count({ where: { productId: p.id } }), 0);
         await assert.rejects(inspectUpload(new Blob(["无效的整站备份"]).stream()), /SQLite/);
         assert.equal(await prisma.post.count(), 3);
     } finally {

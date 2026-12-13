@@ -7,8 +7,8 @@ import { prisma } from "@/lib/db";
 import { editGallery, kinds, writePage, type PageKind } from "@/lib/library/pages";
 import { withdrawPage } from "@/lib/library/publish";
 import { imageFile } from "@/lib/library/media";
+import { addProjectExamples } from "@/lib/library/project-examples";
 import { changeTrash } from "@/lib/library/trash";
-import { clearImageAccess } from "@/lib/library/image-access";
 import { MAX_ENTRY } from "@/lib/library/archive";
 
 /** 读取文本控件；缺少控件时使用指定默认值。 */
@@ -48,7 +48,7 @@ function formError(error: unknown) {
     return { error: detail.slice(0, 320) };
 }
 
-/** 在同一事务归档并保存，向编辑者显示校验或重名原因。 */
+/** 先保存工作稿；要求发布时转到对照页，使本次输入也参与核对。 */
 async function save(
     kind: PageKind,
     id: string,
@@ -59,15 +59,14 @@ async function save(
     let destination = editor(kind, id || "new");
     try {
         const page = await prisma.$transaction((tx) =>
-            writePage(tx, kind, id || null, fields, publish === true, id ? expected : undefined),
+            writePage(tx, kind, id || null, fields, false, id ? expected : undefined),
         );
-        destination = editor(kind, page.id);
+        destination = publish ? "/admin/review/" + kind + "/" + page.id : editor(kind, page.id) + "?saved=1";
     } catch (error) {
         return formError(error);
     }
-    clearImageAccess();
     revalidatePath("/", "layout");
-    return { destination: destination + "?saved=1" };
+    return { destination };
 }
 
 /** 保存项目基本信息与可编辑正文；只有发布操作会替换访客所见版本。 */
@@ -133,15 +132,31 @@ export async function savePost(publish: boolean, fd: FormData) {
     );
 }
 
+/** 发布已经核对的工作稿；再次核对版本，防止另一个窗口后保存的稿件被误发。 */
+export async function publishReviewed(_unused: boolean, fd: FormData) {
+    await requireAuth();
+    try {
+        const kind = kinds.parse(str(fd, "kind"));
+        const id = str(fd, "id");
+        await prisma.$transaction((tx) => writePage(tx, kind, id, {}, true, str(fd, "editVersion")));
+        revalidatePath("/", "layout");
+        return { destination: editor(kind, id) + "?saved=1" };
+    } catch (error) {
+        return formError(error);
+    }
+}
+
 /** 将选定历史版本恢复成待审草稿；已发布页面继续使用原正文。 */
 export async function restoreRevision(_publish: boolean, fd: FormData) {
     await requireAuth();
     try {
-        const rev = await prisma.revision.findUniqueOrThrow({ where: { id: str(fd, "revision") } });
-        const kind = kinds.parse(rev.kind);
-        const page = await prisma.$transaction((tx) =>
-            writePage(tx, kind, rev.pageId, JSON.parse(rev.snapshot), false, str(fd, "editVersion")),
-        );
+        const kind = kinds.parse(str(fd, "kind"));
+        const id = str(fd, "id");
+        const page = await prisma.$transaction(async (tx) => {
+            const rev = await tx.revision.findFirst({ where: { id: str(fd, "revision"), kind, pageId: id } });
+            if (!rev) throw new Error("这份资料的历史版本已不存在，请重新核对。");
+            return writePage(tx, kind, id, JSON.parse(rev.snapshot), false, str(fd, "editVersion"));
+        });
         revalidatePath("/admin", "layout");
         return { destination: editor(kind, page.id) + "?saved=1" };
     } catch (error) {
@@ -149,11 +164,8 @@ export async function restoreRevision(_publish: boolean, fd: FormData) {
     }
 }
 
-/** 把页面撤回到草稿：留存公开版快照，之后可从这里恢复。 */
-export async function withdrawToDraft(
-    _state: { error?: string; ok?: boolean },
-    fd: FormData,
-): Promise<{ error?: string; ok?: boolean }> {
+/** 撤回并留存公开版，成功后重读当前页，使状态和下一次编辑使用的版本同时更新。 */
+export async function withdrawToDraft(_publish: boolean, fd: FormData) {
     await requireAuth();
     try {
         await prisma.$transaction((tx) =>
@@ -162,9 +174,8 @@ export async function withdrawToDraft(
     } catch (error) {
         return formError(error);
     }
-    clearImageAccess();
     revalidatePath("/", "layout");
-    return { ok: true };
+    return { reload: true };
 }
 
 /** 数据移入回收站后可单独恢复。永久清除只接受回收站内经过确认的同一版本。 */
@@ -182,7 +193,6 @@ export async function trashAction(fd: FormData) {
     } catch (e) {
         message = e instanceof Error ? e.message : "回收操作失败。";
     }
-    clearImageAccess();
     revalidatePath("/", "layout");
     redirect(
         "/admin/maintenance?" +
@@ -232,7 +242,6 @@ export async function addShot(_publish: boolean, fd: FormData) {
                 str(fd, "editVersion"),
             );
         });
-        clearImageAccess();
         revalidatePath("/", "layout");
         return { destination: "/admin/products/" + productId + "?saved=1#shots" };
     } catch (error) {
@@ -253,7 +262,6 @@ export async function deleteShot(_publish: boolean, fd: FormData) {
             const gallery = editGallery(owner, owner.shots).filter((s) => s.id !== str(fd, "shotId"));
             await writePage(tx, "product", productId, { gallery }, false, str(fd, "editVersion"));
         });
-        clearImageAccess();
         revalidatePath("/", "layout");
         return { destination: "/admin/products/" + productId + "?saved=1#shots" };
     } catch (error) {
@@ -265,4 +273,18 @@ export async function deleteShot(_publish: boolean, fd: FormData) {
 export async function logout() {
     await signOut();
     redirect("/admin/login");
+}
+
+/** 在已有站点补入尚未使用的项目网址；不会覆盖管理员的工作稿或回收记录。 */
+export async function installExamples() {
+    await requireAuth();
+    let query: string;
+    try {
+        const rows = await prisma.$transaction((tx) => addProjectExamples(tx), { timeout: 30000 });
+        query = "examples=" + rows.length;
+    } catch (e) {
+        query = "exampleError=" + encodeURIComponent(formError(e).error);
+    }
+    revalidatePath("/admin", "layout");
+    redirect("/admin/maintenance?" + query + "#examples");
 }

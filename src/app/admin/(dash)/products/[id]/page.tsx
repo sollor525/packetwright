@@ -102,12 +102,12 @@ export default async function EditProduct({
             {sp.saved && <p role="status">已保存。</p>}
             {sp.error && <p role="alert">{sp.error}</p>}
             <ProductForm product={draft} />
-            <History
-                kind="product"
-                id={product.id}
-                published={product.published}
-                version={product.editVersion}
-            />
+            {product.draft && (
+                <Link className="btn" href={"/admin/review/product/" + product.id}>
+                    核对已保存的草稿
+                </Link>
+            )}
+            <History kind="product" id={product.id} published={product.published} />
             <Card id="shots" title="项目截图">
                 {shots.map((shot) => (
                     <details key={shot.id}>

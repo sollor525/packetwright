@@ -9,13 +9,18 @@ export default function EditorForm({
     label,
     className,
     children,
+    confirmation,
 }: {
-    /** 受后台会话保护的保存操作，返回目标页或可修正的错误。 */
-    save: (publish: boolean, fields: FormData) => Promise<{ error?: string; destination?: string }>;
+    /** 受会话保护的操作，返回目标页、刷新当前页的指示或可修正的错误。 */
+    save: (
+        publish: boolean,
+        fields: FormData,
+    ) => Promise<{ error?: string; destination?: string; reload?: boolean }>;
     /** 打开页面时的版本，新建时为空。 */ version?: string;
     /** 表单在辅助阅读器中显示的名称。 */ label: string;
     /** 保留编辑器原有布局。 */ className: string;
     /** 各类页面自己的编辑字段和提交按钮。 */ children: ReactNode;
+    /** 撤回等操作提交前显示的确认文字。 */ confirmation?: string;
 }) {
     const [opened] = useState(version);
     const [error, setError] = useState("");
@@ -24,7 +29,7 @@ export default function EditorForm({
     /** 从被点击的按钮确定是否发布，只在保存成功后重新载入数据库里的新版本。 */
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (busy) return;
+        if (busy || (confirmation && !window.confirm(confirmation))) return;
         const button = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
         const fields = new FormData(event.currentTarget);
         if (opened !== undefined) fields.set("editVersion", opened);
@@ -34,6 +39,7 @@ export default function EditorForm({
             const result = await save(button?.value === "publish", fields);
             if (result.error) setError(result.error);
             else if (result.destination) window.location.assign(result.destination);
+            else if (result.reload) window.location.reload();
         } catch {
             setError("保存未完成，当前输入已保留。请核对登录状态和最新版本后重试。");
         } finally {

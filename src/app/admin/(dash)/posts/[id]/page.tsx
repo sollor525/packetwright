@@ -56,7 +56,12 @@ export default async function EditPostPage({
 
             {sp.error && <p role="alert">{sp.error}</p>}
             <PostForm post={draftView(post)} />
-            <History kind="post" id={post.id} published={post.published} version={post.editVersion} />
+            {post.draft && (
+                <Link className="btn" href={"/admin/review/post/" + post.id}>
+                    核对已保存的草稿
+                </Link>
+            )}
+            <History kind="post" id={post.id} published={post.published} />
         </div>
     );
 }

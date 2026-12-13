@@ -83,7 +83,7 @@ export default function ProductForm({ product: p }: { product?: Product }) {
                     保存草稿
                 </button>
                 <button className="btn btn-primary" name="intent" value="publish">
-                    发布项目
+                    核对并发布项目
                 </button>
             </div>
         </EditorForm>

@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { createBackup, downloadBackup, inspectUpload, restoreBackup } from "@/lib/library/backup";
+import {
+    createBackup,
+    downloadBackup,
+    downloadManuals,
+    inspectUpload,
+    mirrorBackup,
+    rehearseBackup,
+    restoreBackup,
+} from "@/lib/library/backup";
 import { authorize, failure, readBody } from "@/lib/library/http";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +18,19 @@ export async function GET(request: Request) {
     const denied = await authorize(request);
     if (denied) return denied;
     try {
-        return await downloadBackup(new URL(request.url).searchParams.get("file") || "");
+        const url = new URL(request.url);
+        const token = url.searchParams.get("manuals");
+        if (token) {
+            const bytes = await downloadManuals(token, new URL(process.env.SITE_ORIGIN || url.origin).origin);
+            return new Response(new Uint8Array(bytes), {
+                headers: {
+                    "Content-Type": "application/zip",
+                    "Content-Disposition": 'attachment; filename="legacy-manuals.zip"',
+                    "Cache-Control": "private, no-store",
+                },
+            });
+        }
+        return await downloadBackup(url.searchParams.get("file") || "");
     } catch (error) {
         return failure(error);
     }
@@ -21,12 +41,33 @@ export async function POST(request: Request) {
     const denied = await authorize(request);
     if (denied) return denied;
     try {
-        const step = new URL(request.url).searchParams.get("step");
-        if (step === "inspect") return Response.json(await inspectUpload(request.body));
-        if (step === "create") return Response.json({ file: await createBackup("manual") });
+        const url = new URL(request.url);
+        const step = url.searchParams.get("step");
+        const origin = new URL(process.env.SITE_ORIGIN || url.origin).origin;
+        if (step === "inspect") return Response.json(await inspectUpload(request.body, origin));
+        if (step === "create") {
+            const file = await createBackup("manual");
+            await mirrorBackup(file);
+            return Response.json({ file });
+        }
         const data = await (await readBody(request, 8192)).json();
+        if (step === "drill") {
+            return Response.json(
+                await rehearseBackup(
+                    z.string().parse(data.file),
+                    z.enum(["local", "mirror"]).parse(data.location),
+                    origin,
+                ),
+            );
+        }
         if (step === "restore")
-            return Response.json({ safety: await restoreBackup(z.string().parse(data.token)) });
+            return Response.json({
+                safety: await restoreBackup(
+                    z.string().parse(data.token),
+                    data.convertManuals === true,
+                    origin,
+                ),
+            });
         if (step !== "policy") throw new Error("未知的备份操作。");
         const policy = z
             .object({

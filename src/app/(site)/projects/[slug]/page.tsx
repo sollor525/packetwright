@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ProjectFigure from "@/components/project-figure";
 import DocumentBody from "@/components/document-body";
 import { ArrowUpRight, MailIcon } from "@/components/icons";
 import { routeSlug } from "@/lib/library/pages";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 async function getProduct(slug: string) {
     return prisma.product.findFirst({
         where: { slug: routeSlug(slug), deletedAt: null, published: true },
-        include: { shots: { orderBy: { sort: "asc" } } },
+        include: { shots: { orderBy: [{ sort: "asc" }, { id: "asc" }] } },
     });
 }
 
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return p ? { title: p.name, description: p.summary } : { title: "项目不存在" };
 }
 
-/** 首屏说明解决什么问题，正文居左、信息卡与目录居右，界面截图放在文末。 */
+/** 先说明项目用途并展示带图注的实例，再展开正文和其余图册。 */
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
     const p = await getProduct((await params).slug);
     if (!p) notFound();
@@ -57,13 +58,20 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                     </div>
                     <h1 className="display-title mt-5">{p.name}</h1>
                     {overview.tagline && (
-                        <p className="mt-4 text-[19px] font-medium leading-8 text-fg/90">{overview.tagline}</p>
+                        <p className="mt-4 text-[19px] font-medium leading-8 text-fg/90">
+                            {overview.tagline}
+                        </p>
                     )}
                     <p className="lead mt-4">{overview.summary}</p>
                     {(overview.demo || overview.repo) && (
                         <div className="mt-7 flex flex-wrap gap-3">
                             {overview.demo && (
-                                <a className="btn btn-primary" href={overview.demo} target="_blank" rel="noreferrer">
+                                <a
+                                    className="btn btn-primary"
+                                    href={overview.demo}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
                                     在线演示
                                     <ArrowUpRight className="h-4 w-4" />
                                 </a>
@@ -80,6 +88,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
                 <div className="mt-14 grid gap-12 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-14">
                     <div className="min-w-0 space-y-14">
+                        {p.shots[0] && (
+                            <section id="shots" aria-label="项目实例">
+                                <ProjectFigure first shot={p.shots[0]} />
+                            </section>
+                        )}
                         {p.description && (
                             <section id="overview">
                                 <h2 className="section-title mb-5">项目介绍</h2>
@@ -99,41 +112,20 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                                     {features.map((f) => (
                                         <div className="card p-5" key={f.title}>
                                             <dt className="text-[15px] font-medium text-fg">{f.title}</dt>
-                                            <dd className="mt-2 text-[13.5px] leading-7 text-dim">{f.desc}</dd>
+                                            <dd className="mt-2 text-[13.5px] leading-7 text-dim">
+                                                {f.desc}
+                                            </dd>
                                         </div>
                                     ))}
                                 </dl>
                             </section>
                         )}
 
-                        {p.shots.length > 0 && (
-                            <section id="shots">
-                                <h2 className="section-title mb-5">界面截图</h2>
-                                <div className="space-y-5">
-                                    {p.shots.map((s) => (
-                                        <figure className="card overflow-hidden" key={s.id}>
-                                            <a href={s.imageUrl} className="block">
-                                                <img
-                                                    className="w-full"
-                                                    src={s.imageUrl}
-                                                    alt={s.title}
-                                                    loading="lazy"
-                                                    decoding="async"
-                                                />
-                                            </a>
-                                            <figcaption className="border-t border-line px-5 py-4">
-                                                <span className="block text-[14px] font-medium text-fg">
-                                                    {s.title}
-                                                </span>
-                                                {s.caption && (
-                                                    <span className="mt-1 block text-[13px] leading-6 text-dim">
-                                                        {s.caption}
-                                                    </span>
-                                                )}
-                                            </figcaption>
-                                        </figure>
-                                    ))}
-                                </div>
+                        {p.shots.length > 1 && (
+                            <section aria-label="更多项目截图" className="space-y-5">
+                                {p.shots.slice(1).map((shot) => (
+                                    <ProjectFigure key={shot.id} shot={shot} />
+                                ))}
                             </section>
                         )}
                     </div>
@@ -144,7 +136,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                             <dl className="mt-4 space-y-3">
                                 <div>
                                     <dt className="text-[12px] text-faint">类别</dt>
-                                    <dd className="mt-0.5 text-[13.5px] leading-6 text-fg">{overview.category}</dd>
+                                    <dd className="mt-0.5 text-[13.5px] leading-6 text-fg">
+                                        {overview.category}
+                                    </dd>
                                 </div>
                                 {overview.details.map(([k, v]) => (
                                     <div key={k}>

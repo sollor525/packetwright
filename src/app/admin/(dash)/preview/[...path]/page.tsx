@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ProjectFigure from "@/components/project-figure";
 import DocumentBody from "@/components/document-body";
 import { prisma } from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
@@ -29,12 +30,14 @@ export default async function Preview({ params }: { params: Promise<{ path: stri
     if (!row) notFound();
     const page = draftView(row);
     const overview = "description" in page ? productOverview(page) : null;
+    const gallery = product ? editGallery(product, product.shots) : [];
     return (
         <article className="card space-y-5 p-7">
             <p className="text-brand">后台预览 · 仅管理员可见</p>
             <h1 className="text-3xl">{"name" in page ? page.name : page.title}</h1>
             {overview?.tagline && <h2 className="text-xl">{overview.tagline}</h2>}
             {"summary" in page && <p className="text-dim">{page.summary}</p>}
+            {gallery[0] && <ProjectFigure shot={gallery[0]} first />}
             <DocumentBody
                 title={"name" in page ? page.name : page.title}
                 format={page.contentFormat}
@@ -55,13 +58,9 @@ export default async function Preview({ params }: { params: Promise<{ path: stri
                     </dl>
                 </section>
             )}
-            {product &&
-                editGallery(product, product.shots).map((shot) => (
-                    <figure key={shot.id}>
-                        <img alt={shot.title} src={shot.imageUrl} />
-                        <figcaption>{shot.caption}</figcaption>
-                    </figure>
-                ))}
+            {gallery.slice(1).map((shot) => (
+                <ProjectFigure key={shot.id} shot={shot} />
+            ))}
         </article>
     );
 }

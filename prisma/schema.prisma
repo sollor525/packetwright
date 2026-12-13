@@ -166,7 +166,7 @@ model BackupPolicy {
     enabled      Boolean   @default(false)
     /// 两次定时备份之间的小时数，至少为 1。
     hours        Int       @default(24)
-    /// 本机保留的定时副本数，不影响手工下载。
+    /// 本机和已配置的异机目录各自保留的定时副本数，手动副本单独保存。
     keep         Int       @default(7)
     /// 最近一次定时备份成功的时刻。
     lastSuccess  DateTime?

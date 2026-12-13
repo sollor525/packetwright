@@ -24,7 +24,7 @@ const COLUMNS = [
 export default function SiteFooter() {
     return (
         <footer className="mt-16 border-t border-line">
-            <div className="shell py-14">
+            <div className="reading-shell py-14">
                 <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_1.2fr]">
                     <div>
                         <div className="flex items-center gap-2.5">

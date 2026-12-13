@@ -97,7 +97,7 @@ export default function PostForm({ post }: { post?: Post }) {
                     保存草稿
                 </button>
                 <button type="submit" name="intent" value="publish" className="btn btn-primary">
-                    发布文章
+                    核对并发布文章
                 </button>
             </div>
         </EditorForm>

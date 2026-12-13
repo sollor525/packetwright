@@ -1,60 +1,45 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import BlogBrowser from "@/components/blog-browser";
 import { prisma } from "@/lib/db";
-import { parseTags } from "@/lib/utils";
+import type { ListParams } from "@/lib/listing";
+import { browseNotes } from "@/lib/library/discovery";
+import { Facets, ListPager, ListSearch } from "@/components/list-controls";
+import NoteList from "@/components/note-list";
 
 export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
+export const metadata = {
     title: "技术笔记",
-    description: "网络数据面与安全方向的实测记录、踩坑与线上排查过程。",
+    description: "按关键词和主题查找网络与安全项目中的实测记录和排查过程。",
 };
 
-/** 列出全部公开文章，标签筛选交给浏览器完成；没有文章时给出说明。 */
-export default async function BlogPage() {
-    const all = await prisma.post.findMany({
-        where: { deletedAt: null, published: true },
-        select: {
-            id: true,
-            slug: true,
-            title: true,
-            excerpt: true,
-            tags: true,
-            publishedAt: true,
-            readMinutes: true,
-            views: true,
-        },
-        orderBy: { publishedAt: "desc" },
-    });
-    const posts = all.map((p) => ({ ...p, tags: parseTags(p.tags) }));
-
+/** 保留原有标签链接，服务器仅返回当前页公开笔记的标题和摘要。 */
+export default async function BlogPage({ searchParams }: { searchParams: Promise<ListParams> }) {
+    const params = await searchParams;
+    const data = await prisma.$transaction((tx) => browseNotes(tx, params));
+    const filters = { q: data.q, tag: data.tag };
+    const active = !!(data.q || data.tag);
     return (
-        <div className="page-backdrop">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-[320px] grid-lines opacity-55" />
-
-            <div className="shell relative pt-14 pb-16">
-                <h1 className="display-title">技术笔记</h1>
-                <p className="lead mt-5">
-                    数据面性能、流量分析、检测与响应方向的实测记录，可以按主题浏览。
-                </p>
-
-                <div className="mt-9">
-                    {posts.length ? (
-                        <BlogBrowser posts={posts} />
-                    ) : (
-                        <div className="card px-6 py-16 text-center">
-                            <p className="text-[15px] font-medium text-fg">第一篇文章正在路上</p>
-                            <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-7 text-dim">
-                                笔记还没发布出来。想看已经做出来的东西，可以去项目页。
-                            </p>
-                            <Link className="btn mt-6" href="/projects">
-                                浏览项目
-                            </Link>
-                        </div>
-                    )}
+        <div className="reading-shell directory-page">
+            <header className="directory-intro">
+                <h1>技术笔记</h1>
+                <p>网络与安全项目中的实测记录、遇到的问题，以及排查过程。</p>
+            </header>
+            <ListSearch path="/blog" filters={filters} label="搜索笔记" hint="输入标题、摘要关键词或标签" />
+            <Facets path="/blog" filters={filters} field="tag" label="标签" options={data.tags} />
+            <section aria-labelledby="result-heading" className="directory-results">
+                <div className="reading-heading">
+                    <h2 id="result-heading">{active ? "筛选结果" : "按日期浏览"}</h2>
+                    <span>共 {data.total} 篇笔记</span>
                 </div>
-            </div>
+                {data.rows.length ? (
+                    <NoteList notes={data.rows} />
+                ) : (
+                    <p className="reading-empty">
+                        {active
+                            ? "没有找到匹配的笔记。可以换个关键词，或清除筛选。"
+                            : "目前还没有已发布的笔记。"}
+                    </p>
+                )}
+            </section>
+            <ListPager path="/blog" filters={filters} page={data.page} pages={data.pages} />
         </div>
     );
 }

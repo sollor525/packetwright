@@ -1,7 +1,21 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
+import {
+    copyFile,
+    mkdir,
+    mkdtemp,
+    open,
+    readFile,
+    readdir,
+    realpath,
+    rename,
+    rm,
+    stat,
+    writeFile,
+} from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { archiveManuals, migrateManuals, readManuals } from "./legacy-manuals";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { PrismaClient } from "@prisma/client";
@@ -25,6 +39,11 @@ export function backupDir() {
 export async function listBackups() {
     const dir = backupDir();
     await mkdir(dir, { recursive: true, mode: 0o700 });
+    return backupFiles(dir);
+}
+
+/** 从指定目录取出完整快照，按文件中的 UTC 时间由新到旧排列。 */
+async function backupFiles(dir: string) {
     return (await readdir(dir))
         .filter((name) => filename.test(name))
         .sort((a, b) => b.slice(b.indexOf("20")).localeCompare(a.slice(a.indexOf("20"))));
@@ -219,14 +238,20 @@ async function inspect(db: Transaction, prefix: "main" | "incoming") {
 }
 
 /** 按旧版和新版快照共有的字段检查当前稿、待审稿、图册及历史。缺图允许恢复，确认前列出受影响资料。 */
-async function inspectImageReferences(db: Transaction) {
+async function inspectImageReferences(
+    db: Transaction,
+    manuals: Awaited<ReturnType<typeof readManuals>> = [],
+    origin = "https://packetwright.invalid",
+) {
     const available = new Set((await db.media.findMany({ select: { id: true } })).map((x) => x.id));
     const warnings = new Set<string>();
     /** 快照内的托管图片必须有对应二进制；仍为本机路径的图片没有随备份保存。 */
     function check(page: string, targets: Iterable<string>, url: string) {
         for (const target of targets) {
-            if (!target || /^(?:data:|https?:|\/\/)/i.test(target)) continue;
-            const id = managedImage(target, "https://packetwright.invalid" + url);
+            if (!target || /^data:/i.test(target)) continue;
+            const base = new URL(url, origin);
+            if (URL.canParse(target, base) && new URL(target, base).origin !== base.origin) continue;
+            const id = managedImage(target, base.href);
             if (!id || !available.has(id)) warnings.add(missingImage(page, target));
         }
     }
@@ -269,6 +294,13 @@ async function inspectImageReferences(db: Transaction) {
         inspectBody(name + "（" + url + "）", row, url);
         if (row.draft) inspectBody(name + "（待审稿 " + url + "）", JSON.parse(row.draft), url);
     }
+    for (const manual of manuals) {
+        const url = "/products/" + manual.owner + "/docs/" + manual.slug;
+        owner.set("doc:" + manual.id, { name: manual.title, url });
+        inspectBody(manual.title, manual, url);
+        if (manual.draft)
+            inspectBody(manual.title + "（待审稿）", { ...manual, ...JSON.parse(manual.draft) }, url);
+    }
     for (const shot of shots)
         check(shot.product.name + "（图册）", [shot.imageUrl], "/projects/" + shot.product.slug);
     for (const rev of versions) {
@@ -280,15 +312,21 @@ async function inspectImageReferences(db: Transaction) {
 }
 
 /** 将备份流写入暂存并只读检查；只有管理员再次确认时才替换当前站点。 */
-export async function inspectUpload(body: ReadableStream<Uint8Array> | null) {
+export async function inspectUpload(
+    body: ReadableStream<Uint8Array> | null,
+    origin = "https://packetwright.invalid",
+) {
     if (!body) throw new Error("请选择备份文件。");
     await mkdir(backupDir(), { recursive: true, mode: 0o700 });
     for (const old of await readdir(backupDir())) {
-        if (
-            /^restore-[0-9a-f-]{36}\.pending$/.test(old) &&
-            (await stat(join(backupDir(), old))).mtimeMs < Date.now() - 7200000
-        )
-            await rm(join(backupDir(), old), { force: true });
+        if (!/^restore-[0-9a-f-]{36}\.pending$/.test(old)) continue;
+        const path = join(backupDir(), old);
+        const file = await stat(path).catch((error) => {
+            // 另一个恢复请求可能刚刚取走暂存文件。
+            if (error.code === "ENOENT") return null;
+            throw error;
+        });
+        if (file && file.mtimeMs < Date.now() - 7200000) await rm(path, { force: true });
     }
     const token = randomUUID();
     const path = restorePath(token);
@@ -309,7 +347,13 @@ export async function inspectUpload(body: ReadableStream<Uint8Array> | null) {
         try {
             await db.$executeRawUnsafe("PRAGMA trusted_schema=OFF");
             const counts = await inspect(db, "main");
-            return { token, counts, warnings: await inspectImageReferences(db) };
+            const manuals = await readManuals(db, "main");
+            return {
+                token,
+                counts,
+                manuals: manuals.map(({ id, title, project }) => ({ id, title, project })),
+                warnings: await inspectImageReferences(db, manuals, origin),
+            };
         } finally {
             await db.$disconnect();
         }
@@ -319,58 +363,103 @@ export async function inspectUpload(body: ReadableStream<Uint8Array> | null) {
     }
 }
 
-/** 在持有写锁时保存原站，再用同一事务恢复所有业务表；失败时 SQLite 回滚全部替换。 */
-export async function restoreBackup(token: string) {
+/** 按依赖顺序写入附加的快照；真实恢复和空库演练使用相同的列映射与版本更新。 */
+async function copySnapshot(tx: Transaction) {
+    for (const table of [...tables].reverse()) await tx.$executeRawUnsafe('DELETE FROM main."' + table + '"');
+    for (const table of tables) {
+        const fields = await tx.$queryRawUnsafe<{ name: string }[]>("PRAGMA main.table_info(" + table + ")");
+        const incoming = await tx.$queryRawUnsafe<{ name: string }[]>(
+            "PRAGMA incoming.table_info(" + table + ")",
+        );
+        const cols = fields.map((f) => '"' + f.name + '"').join(",");
+        const expressions = fields
+            .map((f) =>
+                f.name === "editVersion"
+                    ? "lower(hex(randomblob(16)))"
+                    : incoming.some((i) => i.name === f.name)
+                      ? '"' + f.name + '"'
+                      : "NULL",
+            )
+            .join(",");
+        await tx.$executeRawUnsafe(
+            'INSERT INTO main."' +
+                table +
+                '" (' +
+                cols +
+                ") SELECT " +
+                expressions +
+                ' FROM incoming."' +
+                table +
+                '"',
+        );
+    }
+}
+
+/** 已检查的上传仅能在两小时内使用，单独导出旧手册不会修改站点。 */
+async function availableUpload(token: string) {
     const path = restorePath(token);
-    if ((await stat(path)).mtimeMs < Date.now() - 7200000) throw new Error("恢复预览已过期。");
+    const file = await stat(path).catch((error) => {
+        if (error.code === "ENOENT")
+            throw new Error("预览已失效或正在恢复，请重新检查备份。", { cause: error });
+        throw error;
+    });
+    if (file.mtimeMs < Date.now() - 7200000) throw new Error("恢复预览已过期，请重新检查备份。");
+    return path;
+}
+
+/** 导出上传快照中的手册原稿、配图及修订，返回独立 ZIP。 */
+export async function downloadManuals(token: string, origin: string) {
+    const db = clientAt("file:" + (await availableUpload(token)) + "?mode=ro");
+    try {
+        await db.$executeRawUnsafe("PRAGMA trusted_schema=OFF");
+        await inspect(db, "main");
+        return await archiveManuals(db, await readManuals(db, "main"), origin);
+    } finally {
+        await db.$disconnect();
+    }
+}
+
+/** 在持有写锁时保存原站，再用同一事务恢复所有业务表；失败时 SQLite 回滚全部替换。 */
+export async function restoreBackup(
+    token: string,
+    convertManuals = false,
+    origin = "https://packetwright.invalid",
+) {
+    const pending = await availableUpload(token);
+    const path = pending + ".restoring";
+    // 原子取走预览文件，同一确认编号不能重复覆盖站点。恢复失败时可重新确认。
+    await rename(pending, path).catch((error) => {
+        if (error.code === "ENOENT")
+            throw new Error("预览已失效或正在恢复，请重新检查备份。", { cause: error });
+        throw error;
+    });
     const db = clientAt(process.env.DATABASE_URL || "file:./dev.db");
     let safety = "";
+    let restored = false;
     try {
         await db.$executeRawUnsafe("PRAGMA trusted_schema=OFF");
         await db.$executeRawUnsafe("ATTACH DATABASE ? AS incoming", path);
         await inspect(db, "incoming");
+        const manuals = await readManuals(db, "incoming");
+        if (manuals.length && !convertManuals) throw new Error("请先核对旧手册清单并确认转为文章草稿。");
         await db.$transaction(
             async (tx) => {
                 await tx.$executeRawUnsafe('UPDATE "Product" SET sort=sort WHERE 0');
                 safety = await createBackup("before-restore");
-                for (const table of [...tables].reverse())
-                    await tx.$executeRawUnsafe('DELETE FROM main."' + table + '"');
-                for (const table of tables) {
-                    const fields = await tx.$queryRawUnsafe<{ name: string }[]>(
-                        "PRAGMA main.table_info(" + table + ")",
-                    );
-                    const incoming = await tx.$queryRawUnsafe<{ name: string }[]>(
-                        "PRAGMA incoming.table_info(" + table + ")",
-                    );
-                    const cols = fields.map((f) => '"' + f.name + '"').join(",");
-                    const expressions = fields
-                        .map((f) =>
-                            f.name === "editVersion"
-                                ? "lower(hex(randomblob(16)))"
-                                : incoming.some((i) => i.name === f.name)
-                                  ? '"' + f.name + '"'
-                                  : "NULL",
-                        )
-                        .join(",");
-                    await tx.$executeRawUnsafe(
-                        'INSERT INTO main."' +
-                            table +
-                            '" (' +
-                            cols +
-                            ") SELECT " +
-                            expressions +
-                            ' FROM incoming."' +
-                            table +
-                            '"',
-                    );
-                }
+                await copySnapshot(tx);
+                if (manuals.length) await migrateManuals(tx, manuals, origin);
             },
             { timeout: 300000 },
         );
+        restored = true;
     } finally {
-        await db.$disconnect();
+        try {
+            await db.$disconnect();
+        } finally {
+            if (restored) await rm(path, { force: true });
+            else await rename(path, pending);
+        }
     }
-    await rm(path, { force: true });
     return safety;
 }
 
@@ -385,9 +474,23 @@ export async function runScheduled(now = new Date()) {
     });
     if (!acquired.count) return;
     try {
-        await createBackup("scheduled");
+        const name = await createBackup("scheduled");
         const files = (await listBackups()).filter((name) => name.startsWith("scheduled-"));
         for (const name of files.slice(policy.keep)) await rm(join(backupDir(), name), { force: true });
+        await mirrorBackup(name, policy.keep);
+        if (process.env.BACKUP_DRILL_HOURS) {
+            const hours = Number(process.env.BACKUP_DRILL_HOURS);
+            if (!Number.isSafeInteger(hours) || hours < 1)
+                throw new Error("BACKUP_DRILL_HOURS 应为正整数小时。");
+            const last = await lastDrill();
+            if (!last || Date.parse(last.completed) + hours * 3600000 <= now.getTime()) {
+                await rehearseBackup(
+                    name,
+                    process.env.BACKUP_MIRROR_DIR ? "mirror" : "local",
+                    process.env.SITE_ORIGIN || "https://packetwright.invalid",
+                );
+            }
+        }
         const done = new Date();
         await prisma.backupPolicy.updateMany({
             where: { id: 1, nextRun: lease },
@@ -403,5 +506,142 @@ export async function runScheduled(now = new Date()) {
             data: { lastError: String(error).slice(0, 500), nextRun: new Date(Date.now() + 300000) },
         });
         throw error;
+    }
+}
+
+/** 镜像目录由部署者预先挂载；离线或与本地同目录时直接报告错误。 */
+async function mirrorDirectory() {
+    const configured = process.env.BACKUP_MIRROR_DIR;
+    if (!configured) throw new Error("尚未配置异机备份目录 BACKUP_MIRROR_DIR。");
+    const remote = await realpath(configured);
+    if (remote === (await realpath(backupDir())) || !(await stat(remote)).isDirectory())
+        throw new Error("异机备份需要单独的已挂载目录。");
+    return remote;
+}
+
+/** 完整写入临时文件后原子更名；失败仍保留本机已生成的副本。 */
+export async function mirrorBackup(name: string, keep?: number) {
+    if (!process.env.BACKUP_MIRROR_DIR) return;
+    if (!filename.test(name)) throw new Error("备份文件名无效。");
+    try {
+        const dir = await mirrorDirectory();
+        const temp = join(dir, name + "." + randomUUID() + ".partial");
+        try {
+            await copyFile(join(backupDir(), name), temp);
+            await rename(temp, join(dir, name));
+        } finally {
+            await rm(temp, { force: true });
+        }
+        if (keep) {
+            const copies = (await readdir(dir))
+                .filter((n) => filename.test(n) && n.startsWith("scheduled-"))
+                .sort()
+                .reverse();
+            for (const old of copies.slice(keep)) await rm(join(dir, old), { force: true });
+        }
+    } catch (error) {
+        throw new Error(
+            "本机副本已生成，异机复制失败：" +
+                name +
+                "。" +
+                (error instanceof Error ? error.message : String(error)),
+            { cause: error },
+        );
+    }
+}
+
+/** 最近成功演练的证据随运行环境保存，正式整站恢复不会覆盖这份记录。 */
+export type DrillResult = {
+    /** 完成时间（UTC）。 */ completed: string;
+    /** 实际演练的副本名称。 */ file: string;
+    /** 本机或配置的异机目录。 */ location: "local" | "mirror";
+    /** 实际渲染的项目标题，无项目时为空。 */ project: string;
+    /** 实际渲染的文章标题，无文章时为空。 */ article: string;
+    /** 已核对实际字节摘要的图片文件名，无图时为空。 */ image: string;
+};
+
+/** 读出最近一次成功演练；首次使用时为空，读盘错误向管理员报告。 */
+export async function lastDrill(): Promise<DrillResult | null> {
+    try {
+        return JSON.parse(await readFile(join(backupDir(), "last-drill.json"), "utf8"));
+    } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+        throw e;
+    }
+}
+
+/** 从指定位置的副本恢复到独立空库，抽读内容及图片，只有全部通过才原子记录成功日期。 */
+export async function rehearseBackup(name: string, location: "local" | "mirror", origin: string) {
+    const dir = location === "mirror" ? await mirrorDirectory() : backupDir();
+    if (!name) name = (await backupFiles(dir))[0] ?? "";
+    if (!filename.test(name)) throw new Error("请选择可用的备份。");
+    const source = join(dir, name);
+    if (!(await stat(source)).isFile()) throw new Error("备份文件不存在。");
+    const temp = await mkdtemp(join(tmpdir(), "packetwright-drill-"));
+    const trial = clientAt("file:" + join(temp, "empty.db"));
+    try {
+        // 目标表结构只从运行中站点取得。上传的定义不参与建表。
+        const ddl = await prisma.$queryRawUnsafe<{ tbl_name: string; sql: string }[]>(
+            "SELECT tbl_name,sql FROM sqlite_master WHERE type IN ('table','index') AND sql IS NOT NULL ORDER BY type DESC",
+        );
+        for (const row of ddl)
+            if (tables.some((t) => t === row.tbl_name)) await trial.$executeRawUnsafe(row.sql);
+        await trial.$executeRawUnsafe("PRAGMA trusted_schema=OFF");
+        await trial.$executeRawUnsafe("ATTACH DATABASE ? AS incoming", source);
+        const counts = await inspect(trial, "incoming");
+        const manuals = await readManuals(trial, "incoming");
+        await trial.$transaction(
+            async (tx) => {
+                await copySnapshot(tx);
+                if (manuals.length) await migrateManuals(tx, manuals, origin);
+            },
+            { timeout: 300000 },
+        );
+        // 转入的手册各占一篇文章，有待审稿的手册另存一条原稿修订。
+        const expected: Record<string, number> = {
+            ...counts,
+            Post: counts.Post + manuals.length,
+            Revision: counts.Revision + manuals.filter((doc) => doc.draft).length,
+        };
+        for (const table of tables) {
+            const [row] = await trial.$queryRawUnsafe<{ n: bigint }[]>(
+                'SELECT COUNT(*) AS n FROM main."' + table + '"',
+            );
+            if (Number(row.n) !== expected[table]) throw new Error("演练恢复的记录数量不符：" + table);
+        }
+        const warnings = await inspectImageReferences(trial, [], origin);
+        if (warnings.length) throw new Error("演练发现缺图：" + warnings.slice(0, 3).join("、"));
+        const [project, article, image] = await Promise.all([
+            trial.product.findFirst({ orderBy: { slug: "asc" } }),
+            trial.post.findFirst({ orderBy: { slug: "asc" } }),
+            trial.media.findFirst({ orderBy: { id: "asc" } }),
+        ]);
+        if (project) renderDocument(project.description, project.contentFormat);
+        if (article) renderDocument(article.content, article.contentFormat);
+        if (image && createHash("sha256").update(image.bytes).digest("hex") !== image.id)
+            throw new Error("演练抽查的图片与原始摘要不符。");
+        const result: DrillResult = {
+            file: name,
+            location,
+            completed: new Date().toISOString(),
+            project: project?.name ?? "",
+            article: article?.title ?? "",
+            image: image?.name ?? "",
+        };
+        const record = join(backupDir(), "last-drill.json");
+        const pending = record + "." + randomUUID() + ".partial";
+        try {
+            await writeFile(pending, JSON.stringify(result), { flag: "wx", mode: 0o600 });
+            await rename(pending, record);
+        } finally {
+            await rm(pending, { force: true });
+        }
+        return result;
+    } finally {
+        try {
+            await trial.$disconnect();
+        } finally {
+            await rm(temp, { recursive: true, force: true });
+        }
     }
 }

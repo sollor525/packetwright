@@ -1,252 +1,164 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { fmtDate, parseTags } from "@/lib/utils";
+import { fmtDate } from "@/lib/utils";
+import { listParam, listUrl, type ListParams } from "@/lib/listing";
+import { browseEditor } from "@/lib/library/editor-list";
+import { ListPager, ListSearch } from "@/components/list-controls";
 import TrashButton from "@/components/admin/trash-button";
 import WithdrawButton from "@/components/admin/withdraw-button";
 
 export const dynamic = "force-dynamic";
+const stateLabels = { draft: "草稿", changed: "有未发布修改", published: "已发布" } as const;
 
-/** 读取管理清单，让管理员从草稿或公开版本进入编辑页。 */
-export default async function AdminHome({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
-    const sp = await searchParams;
-    const [products, posts, shots, pending] = await Promise.all([
-        prisma.product.findMany({
-            where: { deletedAt: null },
-            select: {
-                id: true,
-                slug: true,
-                name: true,
-                featured: true,
-                published: true,
-                accent: true,
-                category: true,
-                version: true,
-                status: true,
-                editVersion: true,
-                _count: { select: { shots: true } },
-            },
-            orderBy: { sort: "asc" },
-        }),
-        prisma.post.findMany({
-            where: { deletedAt: null },
-            select: {
-                id: true,
-                title: true,
-                slug: true,
-                editVersion: true,
-                published: true,
-                contentFormat: true,
-                tags: true,
-                readMinutes: true,
-                publishedAt: true,
-                views: true,
-            },
-            orderBy: { publishedAt: "desc" },
-        }),
-        prisma.screenshot.count({ where: { product: { deletedAt: null } } }),
-        prisma.$queryRaw<
-            { id: string }[]
-        >`SELECT id FROM Product WHERE draft IS NOT NULL UNION ALL SELECT id FROM Post WHERE draft IS NOT NULL`,
-    ]);
-    const pendingIds = new Set(pending.map((p) => p.id));
-
-    const totalViews = posts.reduce((s, p) => s + p.views, 0);
-    const draftCount =
-        products.filter((p) => !p.published).length + posts.filter((p) => !p.published).length;
-
+/** 后台概览在同一数据库快照内读取统计和当前页，作者可用工作稿标题或原公开标题定位资料。 */
+export default async function AdminHome({ searchParams }: { searchParams: Promise<ListParams> }) {
+    const params = await searchParams;
+    const data = await prisma.$transaction((tx) => browseEditor(tx, params));
+    const filters = { q: data.q, kind: data.kind, state: data.state };
+    const stats = data.stats;
     return (
-        <div className="space-y-6">
-            <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="admin-content">
+            <header className="admin-heading">
                 <div>
-                    <h1 className="text-[22px] font-semibold tracking-tight text-fg">内容概览</h1>
-                    <p className="mt-1.5 text-[12.5px] leading-6 text-dim">
-                        项目、界面截图与博客文章都在这里维护。草稿可在后台预览，发布后访客才可见。
+                    <h1>内容概览</h1>
+                    <p>查找项目和文章，核对草稿与已发布的修改。</p>
+                </div>
+            </header>
+            {listParam(params, "saved") && (
+                <p role="status" className="text-brand">
+                    已保存。
+                </p>
+            )}
+            <div className="admin-totals">
+                <Link href={listUrl("/admin", { kind: "product" })}>
+                    <span>项目</span>
+                    <strong>{String(stats.projects)}</strong>
+                    <small>{String(stats.shots)} 张图册截图</small>
+                </Link>
+                <Link href={listUrl("/admin", { kind: "post" })}>
+                    <span>文章</span>
+                    <strong>{String(stats.notes)}</strong>
+                    <small>累计 {Number(stats.views).toLocaleString()} 次阅读</small>
+                </Link>
+                <Link href={listUrl("/admin", { state: "draft" })}>
+                    <span>草稿</span>
+                    <strong>{String(stats.drafts)}</strong>
+                    <small>当前仅后台可见</small>
+                </Link>
+                <Link href={listUrl("/admin", { state: "changed" })}>
+                    <span>有未发布修改</span>
+                    <strong>{String(stats.changed)}</strong>
+                    <small>已有公开版本</small>
+                </Link>
+            </div>
+
+            <ListSearch path="/admin" filters={filters} label="搜索内容" hint="标题、网址、分类或标签">
+                <div className="choice-field">
+                    <label htmlFor="filter-kind">内容类型</label>
+                    <select id="filter-kind" name="kind" defaultValue={data.kind}>
+                        <option value="">全部类型</option>
+                        <option value="product">项目</option>
+                        <option value="post">文章</option>
+                    </select>
+                </div>
+                <div className="choice-field">
+                    <label htmlFor="filter-state">发布状态</label>
+                    <select id="filter-state" name="state" defaultValue={data.state}>
+                        <option value="">全部状态</option>
+                        <option value="draft">草稿</option>
+                        <option value="changed">有未发布修改</option>
+                        <option value="published">已发布（无待审修改）</option>
+                    </select>
+                </div>
+            </ListSearch>
+
+            <section aria-labelledby="manage-list-title" className="admin-result">
+                <div className="reading-heading">
+                    <h2 id="manage-list-title">内容列表</h2>
+                    <span>共 {data.total} 项</span>
+                </div>
+                {data.rows.length ? (
+                    <ul>
+                        {data.rows.map((row) => {
+                            const project = row.kind === "product";
+                            const preview = "/admin/preview/" + (project ? "products/" : "blog/") + row.slug;
+                            const editor = "/admin/" + (project ? "products/" : "posts/") + row.id;
+                            const url = (project ? "/projects/" : "/blog/") + row.slug;
+                            const articleDate = row.moment
+                                ? fmtDate(
+                                      new Date(
+                                          typeof row.moment === "bigint" ? Number(row.moment) : row.moment,
+                                      ),
+                                  )
+                                : "";
+                            const details = project
+                                ? [row.topic, row.version, String(row.shots) + " 张截图"]
+                                : [
+                                      articleDate,
+                                      row.topic,
+                                      row.format === "html" ? "HTML" : "",
+                                      String(row.minutes) + " 分钟",
+                                      String(row.views) + " 阅读",
+                                  ];
+                            return (
+                                <li key={row.kind + row.id} className="manage-row">
+                                    <div className="manage-copy">
+                                        <div className="manage-title">
+                                            <Link href={editor}>{row.title}</Link>
+                                            <span className={"content-state state-" + row.state}>
+                                                {stateLabels[row.state]}
+                                            </span>
+                                            {project && !!row.featured && row.state !== "draft" && (
+                                                <span className="featured-mark">首页推荐</span>
+                                            )}
+                                        </div>
+                                        <p>
+                                            {[project ? "项目" : "文章", ...details.filter(Boolean)].join(
+                                                " · ",
+                                            )}
+                                        </p>
+                                        <small>{url}</small>
+                                    </div>
+                                    <div className="manage-actions">
+                                        <Link className="manage-edit" href={editor}>
+                                            编辑
+                                        </Link>
+                                        <Link href={preview} target="_blank" rel="noreferrer">
+                                            预览 ↗
+                                        </Link>
+                                        <details className="manage-more">
+                                            <summary>更多操作</summary>
+                                            <div>
+                                                {row.state !== "draft" && (
+                                                    <WithdrawButton
+                                                        kind={row.kind}
+                                                        id={row.id}
+                                                        version={row.editVersion}
+                                                        title={row.title}
+                                                    />
+                                                )}
+                                                <TrashButton
+                                                    compact
+                                                    kind={row.kind}
+                                                    id={row.id}
+                                                    version={row.editVersion}
+                                                />
+                                            </div>
+                                        </details>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                ) : (
+                    <p className="reading-empty">
+                        {Object.values(filters).some(Boolean)
+                            ? "没有找到匹配的内容。可以清除筛选或使用另一组关键词。"
+                            : "目前还没有项目或文章，可以新建或导入文档。"}
                     </p>
-                </div>
-                {sp?.saved && (
-                    <span className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-1.5 text-[11.5px] text-brand">
-                        已保存
-                    </span>
                 )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {[
-                    {
-                        label: "项目",
-                        value: products.length,
-                        sub: `${products.filter((p) => p.published).length} 个已公开`,
-                    },
-                    { label: "界面截图", value: shots, sub: "图册与正文配图" },
-                    {
-                        label: "文章阅读",
-                        value: totalViews.toLocaleString(),
-                        sub: `${posts.length} 篇文章 · ${draftCount} 份草稿`,
-                    },
-                ].map((s) => (
-                    <div key={s.label} className="rounded-xl border border-line bg-panel p-4">
-                        <div className="text-[11px] tracking-wide text-faint">{s.label}</div>
-                        <div className="stat-value mt-2">{s.value}</div>
-                        <div className="mt-1 text-[11px] text-faint">{s.sub}</div>
-                    </div>
-                ))}
-            </div>
-
-            {/* 项目 */}
-            <section className="overflow-hidden rounded-xl border border-line bg-panel">
-                <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-                    <h2 className="text-[14px] font-semibold text-fg">项目</h2>
-                    <Link
-                        href="/admin/products/new"
-                        className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
-                    >
-                        + 新建
-                    </Link>
-                </div>
-                <div className="divide-y divide-line">
-                    {products.map((p) => (
-                        <div
-                            key={p.id}
-                            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5 transition-colors hover:bg-white/[0.015]"
-                        >
-                            <span
-                                className="h-7 w-[3px] shrink-0 rounded-full"
-                                style={{
-                                    background:
-                                        p.accent === "violet"
-                                            ? "#8494ff"
-                                            : p.accent === "amber"
-                                              ? "#f5b25c"
-                                              : "#2fd4b4",
-                                }}
-                            />
-                            <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-[13.5px] font-medium text-fg">{p.name}</span>
-                                    {!p.published && <span className="tag">草稿</span>}
-                                    {p.published && pendingIds.has(p.id) && (
-                                        <span className="tag !border-warn/30 !text-warn">有未发布修改</span>
-                                    )}
-                                    {p.version && <span className="tag">{p.version}</span>}
-                                    {p.featured && p.published && (
-                                        <span className="tag !border-brand/30 !text-brand">首页</span>
-                                    )}
-                                </div>
-                                <div className="mono mt-1 text-[10.5px] text-faint">
-                                    /projects/{p.slug} · {p._count.shots} 截图
-                                </div>
-                            </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                                <Link
-                                    href={`/admin/preview/products/${p.slug}`}
-                                    target="_blank"
-                                    className="shrink-0 whitespace-nowrap px-1.5 text-[11.5px] text-faint transition-colors hover:text-brand"
-                                >
-                                    预览 ↗
-                                </Link>
-                                <Link
-                                    href={`/admin/products/${p.id}`}
-                                    className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
-                                >
-                                    编辑
-                                </Link>
-                                {p.published && (
-                                    <WithdrawButton
-                                        kind="product"
-                                        id={p.id}
-                                        version={p.editVersion}
-                                        title={p.name}
-                                    />
-                                )}
-                                <TrashButton compact kind="product" id={p.id} version={p.editVersion} />
-                            </div>
-                        </div>
-                    ))}
-                    {products.length === 0 && (
-                        <p className="px-5 py-8 text-center text-[12.5px] text-faint">
-                            还没有项目，先新建一个。
-                        </p>
-                    )}
-                </div>
             </section>
-
-            {/* 文章 */}
-            <section className="overflow-hidden rounded-xl border border-line bg-panel">
-                <div className="flex items-center gap-2 border-b border-line px-5 py-3.5">
-                    <h2 className="mr-auto text-[14px] font-semibold text-fg">博客文章</h2>
-                    <Link
-                        href="/admin/posts/import"
-                        className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
-                    >
-                        导入文档
-                    </Link>
-                    <Link
-                        href="/admin/posts/new"
-                        className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
-                    >
-                        + 新建
-                    </Link>
-                </div>
-                <div className="divide-y divide-line">
-                    {posts.map((post) => (
-                        <div
-                            key={post.id}
-                            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5 transition-colors hover:bg-white/[0.015]"
-                        >
-                            <span className="mono w-[78px] shrink-0 text-[11px] text-faint">
-                                {fmtDate(post.publishedAt)}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="truncate text-[13.5px] font-medium text-fg">
-                                        {post.title}
-                                    </span>
-                                    {post.contentFormat === "html" && (
-                                        <span className="tag !border-brand-2/30 !text-brand-2">HTML</span>
-                                    )}
-                                    {!post.published && <span className="tag">草稿</span>}
-                                    {post.published && pendingIds.has(post.id) && (
-                                        <span className="tag !border-warn/30 !text-warn">有未发布修改</span>
-                                    )}
-                                </div>
-                                <div className="mono mt-1 truncate text-[10.5px] text-faint">
-                                    /blog/{post.slug} · {parseTags(post.tags).join(" / ") || "无标签"} ·{" "}
-                                    {post.readMinutes} 分钟 · {post.views} 阅读
-                                </div>
-                            </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                                <Link
-                                    href={`/admin/preview/blog/${post.slug}`}
-                                    target="_blank"
-                                    className="shrink-0 whitespace-nowrap px-1.5 text-[11.5px] text-faint transition-colors hover:text-brand"
-                                >
-                                    预览 ↗
-                                </Link>
-                                <Link
-                                    href={`/admin/posts/${post.id}`}
-                                    className="shrink-0 whitespace-nowrap rounded-lg border border-line-2 px-3 py-1.5 text-[11.5px] text-dim transition-colors hover:border-line-3 hover:text-fg"
-                                >
-                                    编辑
-                                </Link>
-                                {post.published && (
-                                    <WithdrawButton
-                                        kind="post"
-                                        id={post.id}
-                                        version={post.editVersion}
-                                        title={post.title}
-                                    />
-                                )}
-                                <TrashButton compact kind="post" id={post.id} version={post.editVersion} />
-                            </div>
-                        </div>
-                    ))}
-                    {posts.length === 0 && (
-                        <p className="px-5 py-8 text-center text-[12.5px] text-faint">
-                            还没有文章，从「导入文档」开始最快。
-                        </p>
-                    )}
-                </div>
-            </section>
+            <ListPager path="/admin" filters={filters} page={data.page} pages={data.pages} />
         </div>
     );
 }

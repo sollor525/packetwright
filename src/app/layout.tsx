@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./discovery.css";
 
 export const metadata: Metadata = {
     title: {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 /** 为所有前后台页面设置中文文档语言和基础布局。 */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return (
-        <html lang="zh-CN">
+        <html lang="zh-CN" data-scroll-behavior="smooth">
             <body className="min-h-screen antialiased">{children}</body>
         </html>
     );

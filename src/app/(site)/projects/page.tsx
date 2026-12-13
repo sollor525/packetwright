@@ -1,51 +1,54 @@
-import ProductBrowser from "@/components/product-browser";
 import { prisma } from "@/lib/db";
+import type { ListParams } from "@/lib/listing";
+import { browseProjects } from "@/lib/library/discovery";
+import { Facets, ListPager, ListSearch } from "@/components/list-controls";
+import ProductCard from "@/components/product-card";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "项目", description: "已经做出来的项目，以及每个项目解决的问题和当前状态。" };
+export const metadata = { title: "项目", description: "从名称、用途或分类找到感兴趣的网络与安全项目。" };
 
-/** 仅列出已发布项目；后台草稿不会进入分类数量和列表。 */
-export default async function ProjectsPage() {
-    const all = await prisma.product.findMany({
-        where: { deletedAt: null, published: true },
-        select: {
-            id: true,
-            slug: true,
-            name: true,
-            category: true,
-            accent: true,
-            tagline: true,
-            summary: true,
-            status: true,
-            version: true,
-            shots: { select: { imageUrl: true, title: true }, orderBy: { sort: "asc" }, take: 1 },
-        },
-        orderBy: { sort: "asc" },
-    });
-
+/** 服务端按网址筛选并分页，初次打开分享链接即可看到所选项目。 */
+export default async function ProjectsPage({ searchParams }: { searchParams: Promise<ListParams> }) {
+    const params = await searchParams;
+    const data = await prisma.$transaction((tx) => browseProjects(tx, params));
+    const filters = { q: data.q, c: data.c };
+    const active = !!(data.q || data.c);
     return (
-        <div className="page-backdrop">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-[340px] grid-lines opacity-55" />
-
-            <div className="shell relative space-y-10 pt-14 pb-16">
-                <header>
-                    <h1 className="display-title">项目</h1>
-                    <p className="lead mt-5">
-                        自己做的项目都放在这里。每个项目都从它要解决的问题讲起：适合什么场景、怎么做的、现在是什么状态。点进去可以看到实现说明和界面截图。
-                    </p>
-                </header>
-
-                {all.length > 0 ? (
-                    <ProductBrowser products={all} />
+        <div className="reading-shell directory-page">
+            <header className="directory-intro">
+                <h1>项目</h1>
+                <p>从实际问题出发，了解每个项目的用途、界面和使用场景。</p>
+            </header>
+            <ListSearch path="/projects" filters={filters} label="搜索项目" hint="输入项目名、用途或关键词" />
+            <Facets
+                path="/projects"
+                filters={filters}
+                field="c"
+                label="分类"
+                options={data.categories
+                    .filter((row) => row.category)
+                    .map((row) => [row.category, row._count._all])}
+            />
+            <section aria-labelledby="result-heading" className="directory-results">
+                <div className="reading-heading">
+                    <h2 id="result-heading">{active ? "筛选结果" : "项目目录"}</h2>
+                    <span>共 {data.total} 个项目</span>
+                </div>
+                {data.rows.length ? (
+                    <ul className="entry-list">
+                        {data.rows.map((row) => (
+                            <ProductCard key={row.id} product={row} />
+                        ))}
+                    </ul>
                 ) : (
-                    <div className="card px-6 py-16 text-center">
-                        <p className="text-[15px] font-medium text-fg">项目还没发布</p>
-                        <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-7 text-dim">
-                            第一个项目整理好之后会出现在这里。
-                        </p>
-                    </div>
+                    <p className="reading-empty">
+                        {active
+                            ? "没有找到匹配的项目。可以换个关键词，或清除筛选。"
+                            : "目前还没有已发布的项目。"}
+                    </p>
                 )}
-            </div>
+            </section>
+            <ListPager path="/projects" filters={filters} page={data.page} pages={data.pages} />
         </div>
     );
 }

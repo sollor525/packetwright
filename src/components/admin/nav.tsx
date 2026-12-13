@@ -8,6 +8,7 @@ const ITEMS = [
     { href: "/admin/products/new", label: "新建项目" },
     { href: "/admin/posts/new", label: "新建文章" },
     { href: "/admin/posts/import", label: "导入文档" },
+    { href: "/admin/links", label: "链接检查" },
     { href: "/admin/maintenance", label: "备份与导出" },
 ];
 

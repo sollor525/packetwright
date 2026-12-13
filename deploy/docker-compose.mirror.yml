@@ -1,0 +1,11 @@
+services:
+    site:
+        environment:
+            BACKUP_MIRROR_DIR: /var/backups/packetwright-mirror
+        volumes:
+            # 使用已挂载磁盘上的子目录，源目录不存在时由 Compose 报错。
+            - type: bind
+              source: ${PACKETWRIGHT_MIRROR_HOST_DIR:?请设置已挂载的备份子目录}
+              target: /var/backups/packetwright-mirror
+              bind:
+                  create_host_path: false

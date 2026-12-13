@@ -20,11 +20,9 @@ export function parseTags(raw: string | null | undefined): string[] {  return (r
     .filter(Boolean);
 }
 
+/** 访客和编辑使用同一个发布日期，展示为年、月、日。 */
 export function fmtDate(d: Date | string) {
-  const date = typeof d === "string" ? new Date(d) : d;
-  return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(
-    date.getDate()
-  ).padStart(2, "0")}`;
+    return toDateInput(d).replaceAll("-", ".");
 }
 
 /** 只显示年月，用于首页「最近更新」这类不关心具体日子的位置。 */
@@ -46,11 +44,10 @@ export function featuresToLines(raw: string): string {
   }
 }
 
-/** 后台编辑用：日期 -> yyyy-MM-dd */
+/** 日期控件按 UTC 日期存入数据库，读回时使用同一历日，避免每次保存向前偏移。 */
 export function toDateInput(d: Date | string) {
-  const date = typeof d === "string" ? new Date(d) : d;
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+    const date = typeof d === "string" ? new Date(d) : d;
+    return date.toISOString().slice(0, 10);
 }
 
 export const ACCENTS: Record<string, { text: string; ring: string; glow: string; dot: string }> = {
